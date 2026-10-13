@@ -47,8 +47,8 @@ class ImagePanel(Card):
             button = QPushButton(text); button.setToolTip(tooltip); button.setAccessibleName(tooltip)
             button.clicked.connect(slot); controls.addWidget(button)
         self.layout.addWidget(toolbar)
-        self.setMinimumHeight(350)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setMinimumHeight(240)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
     def set_image(self, image):
         self.image = image

@@ -10,25 +10,24 @@ class DashboardPage(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(52, 52, 52, 52)
         layout.setSpacing(18)
-        title = QLabel("Gaussian Blur Removal Using\nFrequency Domain Restoration")
+        title = QLabel("DIP Studio\nDigital Image Processing Laboratory")
         title.setObjectName("heroTitle")
-        subtitle = QLabel("DIGITAL IMAGE PROCESSING BASED IMAGE RESTORATION SYSTEM")
+        subtitle = QLabel("TRADITIONAL DIGITAL IMAGE PROCESSING WORKSPACE")
         subtitle.setObjectName("heroSubtitle")
         explanation = QLabel(
-            "This application demonstrates restoration of Gaussian-degraded images using the DFT, "
-            "inverse filtering and Wiener filtering. It attempts to recover image information; it does not "
-            "claim perfect blur removal."
+            "Explore independent image processing tools alongside the main research module: Gaussian blur removal "
+            "using frequency-domain restoration. Each toolkit operation has a dedicated workspace and controls."
         )
         explanation.setWordWrap(True)
         explanation.setMaximumWidth(850)
         flow = QLabel("IMAGE  →  GAUSSIAN BLUR  →  FFT  →  H(u,v)  →  INVERSE / WIENER  →  IFFT  →  COMPARISON")
         flow.setObjectName("flowLabel")
         flow.setWordWrap(True)
-        button = QPushButton("Start Image Restoration")
+        button = QPushButton("Open Gaussian Blur Restoration")
         button.setObjectName("primaryButton")
         button.setFixedWidth(250)
         button.clicked.connect(self.start_requested)
-        tags = QLabel("DFT / FFT     •     Frequency Domain     •     Inverse Filtering     •     Wiener Filtering")
+        tags = QLabel("DFT / FFT     •     Traditional DIP     •     Inverse Filtering     •     Wiener Filtering")
         tags.setObjectName("muted")
         layout.addStretch()
         layout.addWidget(subtitle)

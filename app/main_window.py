@@ -1,5 +1,5 @@
 ﻿from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QStackedWidget, QStatusBar, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QStackedWidget, QStatusBar, QVBoxLayout, QWidget, QTreeWidget, QTreeWidgetItem, QLineEdit, QScrollArea
 
 from .comparison_page import ComparisonPage
 from .dashboard import DashboardPage
@@ -8,6 +8,8 @@ from .export_page import ExportPage
 from .frequency_page import FrequencyPage
 from .restoration_page import RestorationPage
 from .state import ProjectState
+from .feature_registry import FEATURES
+from .dip_page import DipPage
 
 
 STYLE = """
@@ -33,22 +35,48 @@ QTableWidget { background: #ffffff; alternate-background-color: #f9fafb; border:
 QHeaderView::section { background: #f3f4f6; color: #1f2937; border: none; padding: 8px; }
 QScrollArea, QWidget#comparisonContent { background: #ffffff; }
 QStatusBar { background: #f3f4f6; color: #4b5563; }
+QTreeWidget { background: #101b31; border: none; padding: 8px; outline: 0; color: #dbe6f4; }
+QTreeWidget::item { padding: 6px; }
+QTreeWidget::item:selected { background: #2563eb; color: white; }
+QLineEdit { padding: 9px; border: 1px solid #334155; border-radius: 7px; background: #18253d; color: white; }
 """
 
 
 class MainWindow(QMainWindow):
     def __init__(self):
-        super().__init__(); self.setWindowTitle("Gaussian Blur Removal — Frequency Domain Restoration")
-        self.resize(1360, 860); self.setMinimumSize(1050, 700); self.setStyleSheet(STYLE)
+        super().__init__(); self.setWindowTitle("DIP Studio — Digital Image Processing Laboratory")
+        self.resize(1440, 900); self.setMinimumSize(1000, 680); self.setStyleSheet(STYLE)
         self.state = ProjectState()
         central = QWidget(); self.setCentralWidget(central); root = QHBoxLayout(central); root.setContentsMargins(0,0,0,0); root.setSpacing(0)
-        sidebar = QWidget(); sidebar.setFixedWidth(235); side = QVBoxLayout(sidebar); side.setContentsMargins(0,20,0,0)
-        brand = QLabel("  ◉  GAUSSIAN\n      RESTORE LAB"); brand.setStyleSheet("font-size:17px;font-weight:800;color:white;padding:12px"); side.addWidget(brand)
-        self.nav = QListWidget(); self.labels = ["⌂  Dashboard","▣  Image Restoration","◈  Frequency Analysis","⇄  Comparison","⚗  Experiments","⇧  Export"]
-        for label in self.labels: self.nav.addItem(QListWidgetItem(label))
-        side.addWidget(self.nav,1); version=QLabel("  Traditional DIP • v1.0"); version.setObjectName("muted"); side.addWidget(version); side.addSpacing(16); root.addWidget(sidebar)
-        self.stack = QStackedWidget(); root.addWidget(self.stack,1)
-        dashboard=DashboardPage(); restoration=RestorationPage(self.state)
-        for page in (dashboard,restoration,FrequencyPage(self.state),ComparisonPage(self.state),ExperimentsPage(self.state),ExportPage(self.state)): self.stack.addWidget(page)
-        self.nav.currentRowChanged.connect(self.stack.setCurrentIndex); dashboard.start_requested.connect(lambda:self.nav.setCurrentRow(1)); self.nav.setCurrentRow(0)
+        sidebar = QWidget(); sidebar.setStyleSheet("background:#101b31"); sidebar.setFixedWidth(280); side = QVBoxLayout(sidebar); side.setContentsMargins(10,16,10,12); side.setSpacing(8)
+        brand = QLabel("◉  DIP STUDIO\n    IMAGE LABORATORY"); brand.setStyleSheet("font-size:17px;font-weight:800;color:white;padding:12px"); side.addWidget(brand)
+        self.search=QLineEdit(); self.search.setPlaceholderText("Search features…"); side.addWidget(self.search)
+        self.nav=QTreeWidget(); self.nav.setHeaderHidden(True); self.nav.setIndentation(14); self.nav.setUniformRowHeights(True)
+        self.stack = QStackedWidget(); self.pages={}
+        core=self.nav.invisibleRootItem()
+        for title, page in (("Dashboard",DashboardPage()),("Gaussian Blur Restoration",RestorationPage(self.state)),("Restoration Comparison",ComparisonPage(self.state)),("Frequency Analysis",FrequencyPage(self.state)),("Experiments & Results",ExperimentsPage(self.state)),("Export Results",ExportPage(self.state))):
+            item=QTreeWidgetItem([title]); core.addChild(item); self.pages[id(item)]=self.stack.addWidget(page)
+        categories={}
+        for feature in FEATURES:
+            parent=categories.get(feature.category)
+            if parent is None: parent=QTreeWidgetItem([feature.category]); core.addChild(parent); parent.setExpanded(False); categories[feature.category]=parent
+            item=QTreeWidgetItem([feature.title]); parent.addChild(item); self.pages[id(item)]=self.stack.addWidget(DipPage(feature))
+        self.nav.expandItem(core.child(0)); side.addWidget(self.nav,1); version=QLabel("Traditional DIP · extensible toolkit"); version.setStyleSheet("color:#91a0b8;padding:8px"); side.addWidget(version); root.addWidget(sidebar)
+        root.addWidget(self.stack,1)
+        self.nav.itemClicked.connect(self.open_item); self.search.textChanged.connect(self.filter_features)
+        self.nav.setCurrentItem(self.nav.topLevelItem(0)); self.stack.setCurrentIndex(self.pages[id(self.nav.topLevelItem(0))])
+        dashboard_page=self.stack.widget(self.pages[id(self.nav.topLevelItem(0))]); dashboard_page.start_requested.connect(lambda:self.open_item(self.nav.topLevelItem(1)))
         status=QStatusBar(); self.setStatusBar(status); self.state.message.connect(lambda message:status.showMessage(message,5000)); status.showMessage("Ready")
+
+    def open_item(self,item,column=0):
+        page=self.pages.get(id(item))
+        if page is not None: self.stack.setCurrentIndex(page)
+
+    def filter_features(self,text):
+        query=text.strip().casefold()
+        for i in range(self.nav.topLevelItemCount()):
+            parent=self.nav.topLevelItem(i); visible=query in parent.text(0).casefold(); child_visible=False
+            for j in range(parent.childCount()):
+                child=parent.child(j); match=query in child.text(0).casefold(); child.setHidden(bool(query) and not match); child_visible|=match
+            parent.setHidden(bool(query) and not (visible or child_visible))
+            if query and child_visible: parent.setExpanded(True)
