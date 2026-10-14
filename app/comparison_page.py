@@ -67,7 +67,15 @@ class ComparisonPage(QWidget):
 
     def refresh(self):
         d = self.state.data
-        self.original.set_image(d.original); self.degraded.set_image(d.degraded)
+        if d.controlled:
+            self.original.layout.itemAt(0).widget().setText("ORIGINAL SHARP REFERENCE")
+            self.original.set_image(d.original)
+        else:
+            self.original.layout.itemAt(0).widget().setText("SHARP REFERENCE UNAVAILABLE")
+            self.original.set_image(None)
+            self.original.label.setText("No sharp reference is available in real-image mode")
+        self.degraded.layout.itemAt(0).widget().setText("SYNTHETICALLY DEGRADED" if d.controlled else "LOADED BLURRED OBSERVATION")
+        self.degraded.set_image(d.degraded)
         self.inverse.set_image(d.inverse); self.wiener.set_image(d.wiener)
         for row, name in enumerate(("MSE", "PSNR (dB)", "SSIM", "Processing Time (s)")):
             item = QTableWidgetItem(name); item.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)

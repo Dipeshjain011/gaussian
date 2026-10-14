@@ -34,11 +34,6 @@ class DipPage(QWidget):
         def double(key,label,minimum,maximum,value,step):
             layout.addWidget(QLabel(label)); w=QDoubleSpinBox(); w.setRange(minimum,maximum); w.setValue(value); w.setSingleStep(step); self.controls[key]=w; layout.addWidget(w)
         if name in ("Image Resizing",): spin("width","Width (px)",1,20000,512); spin("height","Height (px)",1,20000,512)
-        if name == "Image Cropping and ROI":
-            spin("x", "X coordinate", 0, 20000, 0)
-            spin("y", "Y coordinate", 0, 20000, 0)
-            spin("width", "Crop width (px)", 1, 20000, 256)
-            spin("height", "Crop height (px)", 1, 20000, 256)
         if name in ("Mean Filtering","Low-Pass Spatial Filtering","Gaussian Filtering","Gaussian Denoising","Median Filtering","Median-Based Denoising","Bilateral Filtering","Bilateral Denoising","Laplacian Filtering","Laplacian Edge Detection","Sobel Edge Detection","Erosion","Dilation","Opening","Closing","Morphological Gradient","Top-Hat Transformation","Black-Hat Transformation"):
             spin("kernel","Odd kernel size",1,99,3,2)
         if "Gaussian" in name and name not in ("Gaussian Noise Generation",): double("sigma","Sigma",.01,100,1,.1)
@@ -59,13 +54,6 @@ class DipPage(QWidget):
             # read_image already normalizes OpenCV's BGR/BGRA data to RGB/RGBA.
             image=read_image(path)
             self.source=image; self.output=None; self.save.setEnabled(False); self.input_panel.set_image(image); self.output_panel.set_image(None); self.info.setText(f"{path.split('/')[-1]} · {image.shape[1]} × {image.shape[0]} · {'color' if image.ndim==3 else 'grayscale'}")
-            if self.feature.title == "Image Cropping and ROI":
-                self.controls["x"].setMaximum(image.shape[1] - 1)
-                self.controls["y"].setMaximum(image.shape[0] - 1)
-                self.controls["width"].setRange(1, image.shape[1])
-                self.controls["height"].setRange(1, image.shape[0])
-                self.controls["width"].setValue(image.shape[1])
-                self.controls["height"].setValue(image.shape[0])
         except Exception as exc: QMessageBox.warning(self,"Image could not be loaded",str(exc))
 
     def params(self):
@@ -77,7 +65,7 @@ class DipPage(QWidget):
         start=time.perf_counter()
         try:
             self.output=apply_operation(self.feature.title,self.source,self.params()); self.output_panel.set_image(self.output); self.save.setEnabled(True)
-            dimensions=f"Original: {self.source.shape[1]} × {self.source.shape[0]} · Result: {self.output.shape[1]} × {self.output.shape[0]}" if self.feature.title == "Image Cropping and ROI" else f"{self.output.shape[1]} × {self.output.shape[0]}"
+            dimensions=f"{self.output.shape[1]} × {self.output.shape[0]}"
             self.status.setText(f"Completed in {(time.perf_counter()-start)*1000:.1f} ms · {dimensions}")
         except Exception as exc: QMessageBox.warning(self,"Operation unavailable or invalid",str(exc))
     def reset_parameters(self):
@@ -85,7 +73,7 @@ class DipPage(QWidget):
             if isinstance(w,QComboBox): w.setCurrentIndex(0)
             elif isinstance(w,QSpinBox):
                 key=next((k for k,v in self.controls.items() if v is w),None)
-                defaults={"x":0,"y":0,"width":256,"height":256,"kernel":3,"brightness":20,"threshold":127,"iterations":1,"noise":15,"seed":0}
+                defaults={"kernel":3,"brightness":20,"threshold":127,"iterations":1,"noise":15,"seed":0}
                 if key in defaults: w.setValue(min(w.maximum(),max(w.minimum(),defaults[key])))
             elif isinstance(w,QDoubleSpinBox):
                 key=next((k for k,v in self.controls.items() if v is w),None)

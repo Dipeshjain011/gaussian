@@ -26,11 +26,15 @@ class FrequencyPage(QWidget):
             logger.debug("Rendering degraded image: shape=%s dtype=%s axes=%s", degraded.shape, degraded.dtype, (1, 0))
             self.state.data.otf=r["otf"]
             self.canvas.figure.clear();axes=self.canvas.figure.subplots(2,3)
-            show_heatmap(axes[0,0],r["original"],"Original image","gray" if r["original"].ndim==2 else None)
-            show_heatmap(axes[0,1],r["original_spectrum"],"Original DFT spectrum")
+            if self.state.data.controlled:
+                show_heatmap(axes[0,0],r["original"],"Original sharp reference","gray" if r["original"].ndim==2 else None)
+                show_heatmap(axes[0,1],r["original_spectrum"],"Reference DFT spectrum")
+            else:
+                axes[0,0].text(.5,.5,"No sharp reference\navailable",ha="center",va="center");axes[0,0].axis("off")
+                axes[0,1].text(.5,.5,"Reference spectrum unavailable",ha="center",va="center");axes[0,1].axis("off")
             show_heatmap(axes[0,2],r["h_display"],"Gaussian H(u,v)","viridis")
-            show_heatmap(axes[1,0],degraded,"Degraded image","gray" if degraded.ndim==2 else None)
-            show_heatmap(axes[1,1],r["degraded_spectrum"],"Degraded DFT spectrum")
+            show_heatmap(axes[1,0],degraded,"Synthetic degradation" if self.state.data.controlled else "Loaded blurred observation","gray" if degraded.ndim==2 else None)
+            show_heatmap(axes[1,1],r["degraded_spectrum"],"Degraded DFT spectrum" if self.state.data.controlled else "Observation DFT spectrum")
             if r["response"] is None:axes[1,2].text(.5,.5,"Run a restoration to view\nits filter response",ha="center",va="center");axes[1,2].axis("off")
             else:show_heatmap(axes[1,2],r["response"],"Restoration filter response")
             self.canvas.figure.tight_layout();self.canvas.draw();logger.debug("Degraded image preview rendered successfully")

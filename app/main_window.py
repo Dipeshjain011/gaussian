@@ -9,6 +9,7 @@ from .frequency_page import FrequencyPage
 from .restoration_page import RestorationPage
 from .state import ProjectState
 from .feature_registry import FEATURES
+from .cropping_page import CroppingPage
 from .dip_page import DipPage
 
 
@@ -60,7 +61,9 @@ class MainWindow(QMainWindow):
         for feature in FEATURES:
             parent=categories.get(feature.category)
             if parent is None: parent=QTreeWidgetItem([feature.category]); core.addChild(parent); parent.setExpanded(False); categories[feature.category]=parent
-            item=QTreeWidgetItem([feature.title]); parent.addChild(item); self.pages[id(item)]=self.stack.addWidget(DipPage(feature))
+            item=QTreeWidgetItem([feature.title]); parent.addChild(item)
+            page = CroppingPage(feature) if feature.title == "Image Cropping and ROI" else DipPage(feature)
+            self.pages[id(item)]=self.stack.addWidget(page)
         self.nav.expandItem(core.child(0)); side.addWidget(self.nav,1); version=QLabel("Traditional DIP · extensible toolkit"); version.setStyleSheet("color:#91a0b8;padding:8px"); side.addWidget(version); root.addWidget(sidebar)
         root.addWidget(self.stack,1)
         self.nav.itemClicked.connect(self.open_item); self.search.textChanged.connect(self.filter_features)

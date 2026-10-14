@@ -36,6 +36,10 @@ def restore_task(method, degraded, reference, controlled, kernel, sigma, paramet
     # must be the original image, never the blurred/degraded image.
     ground_truth_reference = None if reference is None else np.asarray(reference).copy()
     degraded_input = np.asarray(degraded).copy()
+    if method not in ("inverse", "wiener"):
+        raise ValueError("Restoration method must be 'inverse' or 'wiener'.")
+    if kernel < 3 or kernel % 2 == 0 or not np.isfinite(sigma) or sigma <= 0:
+        raise ValueError("The assumed Gaussian PSF requires an odd kernel of at least 3 and a finite sigma greater than zero.")
 
     if controlled and ground_truth_reference is None:
         raise ValueError("Ground-truth metrics require the original sharp reference image.")
@@ -43,21 +47,36 @@ def restore_task(method, degraded, reference, controlled, kernel, sigma, paramet
         raise ValueError("The sharp reference and degraded image must have matching dimensions.")
 
     def task(context):
-        context.report(10, "Creating degradation model H(u,v)...")
-        # Reuse the exact OTF generated alongside the controlled blur when
-        # available; for an externally loaded blurred image, controls describe
-        # the assumed degradation model.
-        transfer_function = otf if otf is not None else gaussian_otf(degraded_input.shape[:2], kernel, sigma)
+        context.report(10, "Preparing the matching degradation model H(u,v)...")
+        if controlled:
+            # Synthetic blur and restoration share the exact same discrete PSF,
+            # OTF dimensions, and unshifted FFT convention.
+            processing_input = degraded_input
+            transfer_function = otf if otf is not None else gaussian_otf(processing_input.shape[:2], kernel, sigma)
+            crop = (0, 0, processing_input.shape[1], processing_input.shape[0])
+        else:
+            # A real observation is already degraded. Extend its borders before
+            # circular FFT filtering to reduce wraparound seams, then crop back.
+            pad = max(8, 2 * (kernel // 2))
+            padding_mode = "reflect" if min(degraded_input.shape[:2]) > 1 else "edge"
+            if degraded_input.ndim == 2:
+                processing_input = np.pad(degraded_input, ((pad, pad), (pad, pad)), mode=padding_mode)
+            else:
+                processing_input = np.pad(degraded_input, ((pad, pad), (pad, pad), (0, 0)), mode=padding_mode)
+            transfer_function = gaussian_otf(processing_input.shape[:2], kernel, sigma)
+            crop = (pad, pad, degraded_input.shape[1], degraded_input.shape[0])
         context.report(30, f"Applying {method} filter...")
         start = time.perf_counter()
         if method == "inverse":
-            restored, response, spectrum = inverse_restore(degraded_input, transfer_function, parameter)
+            restored_padded, response, spectrum = inverse_restore(processing_input, transfer_function, parameter)
         else:
             noise_variance = None
             if noise_level and noise_level > 0:
-                scale = 255.0 if np.max(degraded_input) > 1 else 1.0
+                scale = 255.0 if np.max(processing_input) > 1 else 1.0
                 noise_variance = (noise_level * scale) ** 2
-            restored, response, spectrum = wiener_restore(degraded_input, transfer_function, parameter, noise_variance)
+            restored_padded, response, spectrum = wiener_restore(processing_input, transfer_function, parameter, noise_variance)
+        top, left, width, height = crop
+        restored = restored_padded[top:top + height, left:left + width]
         if method == "inverse":
             cutoff = float(parameter) * float(np.max(np.abs(transfer_function)))
             denominator = np.abs(transfer_function) ** 2 + cutoff ** 2
