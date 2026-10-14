@@ -12,6 +12,23 @@ def apply_operation(name: str, image: np.ndarray, p: dict) -> np.ndarray:
     if a.dtype != np.uint8:
         a = np.clip(a, 0, 255).astype(np.uint8)
     gray = cv2.cvtColor(a, cv2.COLOR_RGB2GRAY) if a.ndim == 3 and a.shape[2] >= 3 else a
+    if name == "Image Cropping and ROI":
+        x, y = int(p.get("x", 0)), int(p.get("y", 0))
+        width, height = int(p.get("width", 0)), int(p.get("height", 0))
+        if x < 0 or y < 0:
+            raise ValueError("Crop X and Y coordinates must be non-negative.")
+        if width <= 0 or height <= 0:
+            raise ValueError("Crop width and height must be greater than zero.")
+        image_height, image_width = a.shape[:2]
+        if x + width > image_width or y + height > image_height:
+            raise ValueError(
+                f"ROI ({x}, {y}, {width}, {height}) exceeds image bounds "
+                f"({image_width} × {image_height})."
+            )
+        cropped = a[y:y + height, x:x + width].copy()
+        if cropped.size == 0:
+            raise ValueError("The selected ROI is empty. Adjust its coordinates and size.")
+        return cropped
     k = max(1, int(p.get("kernel", 3))) | 1
     sigma = max(.01, float(p.get("sigma", 1.0)))
     if name == "Image Negative": return 255 - a
