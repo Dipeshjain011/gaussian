@@ -458,6 +458,274 @@ QMenu::separator {
     background: #1e293b;
     margin: 3px 6px;
 }
+
+/* Search shortcut badge */
+QLabel#searchKbdBadge {
+    background: #1e293b;
+    color: #94a3b8;
+    border: 1px solid #334155;
+    border-radius: 4px;
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 1px 5px;
+}
+
+/* ========================================================
+   IMAGE RESTORATION PAGE STYLING
+   ======================================================== */
+QScrollArea#restorationScrollArea, QWidget#restorationContent {
+    background: #f0f4f9;
+}
+
+/* Breadcrumbs */
+QPushButton#breadcrumbLink {
+    background: transparent;
+    border: none;
+    color: #2563eb;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 0;
+    text-align: left;
+}
+
+QPushButton#breadcrumbLink:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+QLabel#breadcrumbSep {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+QLabel#breadcrumbActive {
+    color: #0f172a;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+QLabel#pageSubtitle {
+    color: #64748b;
+    font-size: 12px;
+    padding-bottom: 2px;
+}
+
+/* Settings Card */
+QFrame#settingsCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+QFrame#settingsCard QLabel {
+    background: transparent;
+}
+
+QLabel#settingsCardTitle {
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 750;
+}
+
+QLabel#formFieldLabel {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Info strip */
+QFrame#infoStrip {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+}
+
+QLabel#infoStripText {
+    color: #1e40af;
+    font-size: 11px;
+    line-height: 1.35;
+    background: transparent;
+}
+
+/* Status strip */
+QFrame#statusStrip {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+}
+
+QLabel#statusStripText {
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 550;
+    background: transparent;
+}
+
+QProgressBar#restoreProgressBar {
+    background: #e2e8f0;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 9.5px;
+    color: #475569;
+}
+
+QProgressBar#restoreProgressBar::chunk {
+    background: #2563eb;
+    border-radius: 4px;
+}
+
+QPushButton#cancelBtn {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+}
+
+QPushButton#cancelBtn:hover {
+    background: #fecaca;
+}
+
+/* Action buttons */
+QPushButton#primaryActionButton {
+    background: #2563eb;
+    color: #ffffff;
+    border: 1px solid #2563eb;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 650;
+    padding: 6px 14px;
+}
+
+QPushButton#primaryActionButton:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+QPushButton#primaryActionButton:disabled {
+    background: #93c5fd;
+    border-color: #93c5fd;
+    color: #f8fafc;
+}
+
+QPushButton#secondaryActionButton {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 650;
+    padding: 6px 14px;
+}
+
+QPushButton#secondaryActionButton:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+QPushButton#secondaryActionButton:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    border-color: #e2e8f0;
+}
+
+QPushButton#chooseImageBtn {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+}
+
+QPushButton#chooseImageBtn:hover {
+    background: #dbeafe;
+}
+
+QPushButton#clearBtn {
+    background: #ffffff;
+    color: #64748b;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+}
+
+QPushButton#clearBtn:hover {
+    background: #f8fafc;
+    color: #ef4444;
+    border-color: #fca5a5;
+}
+
+/* Result Cards */
+QFrame#restorationResultCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+QFrame#restorationResultCard QLabel {
+    background: transparent;
+}
+
+QLabel#resultCardHeading {
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+}
+
+QFrame#cardSeparator {
+    background: #e2e8f0;
+    max-height: 1px;
+}
+
+QFrame#placeholderBox {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 6px;
+}
+
+QLabel#placeholderMainText {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+QLabel#placeholderHelperText {
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+/* Active Result Viewport */
+QScrollArea#resultViewport {
+    background: #f8fafc;
+    border-radius: 6px;
+}
+
+QScrollArea#resultViewport QWidget {
+    background: transparent;
+}
+
+QWidget#resultToolbar QPushButton {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+}
+
+QWidget#resultToolbar QPushButton:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
 """
 
 
@@ -533,6 +801,15 @@ class MainWindow(QMainWindow):
         )
         self.dashboard_page.category_requested.connect(self.open_category)
 
+        # Connect Restoration page breadcrumb back to Dashboard
+        self.restoration_page.back_to_dashboard.connect(
+            lambda: self.switch_to_page("dashboard")
+        )
+
+        # Global Ctrl + K search shortcut
+        self.search_shortcut = QShortcut(QKeySequence("Ctrl+K"), self)
+        self.search_shortcut.activated.connect(self._focus_search)
+
         # Status Bar
         status = QStatusBar()
         self.setStatusBar(status)
@@ -541,6 +818,12 @@ class MainWindow(QMainWindow):
 
         # Set default active page: Dashboard
         self.switch_to_page("dashboard")
+
+    def _focus_search(self):
+        """Quickly focus and select search input on Ctrl+K."""
+        self.search_input.setFocus()
+        self.search_input.selectAll()
+
 
     def _build_top_nav_bar(self) -> QFrame:
         """Create the full-width dark navy top navigation bar."""
@@ -600,10 +883,14 @@ class MainWindow(QMainWindow):
         self.search_input = QLineEdit()
         self.search_input.setObjectName("navSearchInput")
         self.search_input.setPlaceholderText("Search features...")
-        self.search_input.setFixedWidth(110)
+        self.search_input.setFixedWidth(118)
         self.search_input.textChanged.connect(self._on_search_query_changed)
         self.search_input.returnPressed.connect(self._on_search_enter_pressed)
         search_layout.addWidget(self.search_input)
+
+        kbd_badge = QLabel("Ctrl + K")
+        kbd_badge.setObjectName("searchKbdBadge")
+        search_layout.addWidget(kbd_badge)
 
         layout.addWidget(search_frame)
 
@@ -625,7 +912,7 @@ class MainWindow(QMainWindow):
         """Build and wire the 7 horizontal navigation buttons in the top bar."""
         nav_items = [
             ("dashboard", "Dashboard", "dashboard"),
-            ("restoration", "Gaussian Blur Restoration", "restoration"),
+            ("restoration", "Image Restoration", "restoration"),
             ("comparison", "Restoration Comparison", "comparison"),
             ("frequency", "Frequency Analysis", "frequency"),
             ("experiments", "Experiments & Results", "experiments"),

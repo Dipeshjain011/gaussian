@@ -451,3 +451,97 @@ class HeroIllustrationWidget(QWidget):
             painter.drawEllipse(QPointF(nx, ny), size, size)
 
         painter.end()
+
+
+def create_gear_pixmap(size: int = 16, color: str = "#475569") -> QPixmap:
+    """Draw a minimalist gear / settings icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    cx = size / 2.0
+    cy = size / 2.0
+    r_outer = size * 0.42
+    r_inner = size * 0.18
+
+    # Draw center hole
+    painter.drawEllipse(QPointF(cx, cy), r_inner, r_inner)
+
+    # Draw 6 teeth around circumference
+    teeth = 6
+    for i in range(teeth):
+        angle = i * (2 * math.pi / teeth)
+        x1 = cx + (r_outer - 1.5) * math.cos(angle)
+        y1 = cy + (r_outer - 1.5) * math.sin(angle)
+        x2 = cx + r_outer * math.cos(angle)
+        y2 = cy + r_outer * math.sin(angle)
+        painter.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+
+    painter.drawEllipse(QPointF(cx, cy), r_outer - 1.5, r_outer - 1.5)
+    painter.end()
+    return pixmap
+
+
+def create_folder_pixmap(size: int = 14, color: str = "#475569") -> QPixmap:
+    """Draw a minimalist folder icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    path = QPainterPath()
+    # Folder tab and body
+    path.moveTo(s * 0.12, s * 0.28)
+    path.lineTo(s * 0.42, s * 0.28)
+    path.lineTo(s * 0.54, s * 0.38)
+    path.lineTo(s * 0.88, s * 0.38)
+    path.lineTo(s * 0.88, s * 0.82)
+    path.lineTo(s * 0.12, s * 0.82)
+    path.closeSubpath()
+    painter.drawPath(path)
+
+    painter.end()
+    return pixmap
+
+
+def create_info_circle_pixmap(size: int = 16, color: str = "#2563eb") -> QPixmap:
+    """Draw a clean info circle icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    cx = size / 2.0
+    cy = size / 2.0
+    r = size * 0.42
+    painter.drawEllipse(QPointF(cx, cy), r, r)
+
+    # 'i' dot
+    painter.setBrush(QBrush(qcolor))
+    painter.setPen(Qt.NoPen)
+    painter.drawEllipse(QPointF(cx, cy - r * 0.38), 1.0, 1.0)
+
+    # 'i' stem
+    painter.setPen(QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap))
+    painter.drawLine(QPointF(cx, cy - r * 0.05), QPointF(cx, cy + r * 0.45))
+
+    painter.end()
+    return pixmap
+
