@@ -1,120 +1,896 @@
-﻿from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QStackedWidget, QStatusBar, QVBoxLayout, QWidget, QTreeWidget, QTreeWidgetItem, QLineEdit, QScrollArea
+"""DIP Studio — Digital Image Processing Laboratory.
+Main window featuring full-width dark navy top navigation bar,
+instant feature search popup, profile dropdown, and responsive desktop layout.
+"""
+from __future__ import annotations
+
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
+from PySide6.QtGui import QAction, QColor, QFont, QIcon, QKeySequence, QPixmap, QShortcut
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMenu,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QStackedWidget,
+    QStatusBar,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .comparison_page import ComparisonPage
+from .cropping_page import CroppingPage
 from .dashboard import DashboardPage
+from .dip_page import DipPage
 from .experiments_page import ExperimentsPage
 from .export_page import ExportPage
+from .feature_registry import FEATURES
 from .frequency_page import FrequencyPage
 from .project_info_page import ProjectInfoPage
 from .restoration_page import RestorationPage
 from .state import ProjectState
-from .feature_registry import FEATURES
-from .cropping_page import CroppingPage
-from .dip_page import DipPage
-
+from .ui_icons import (
+    create_aperture_pixmap,
+    create_avatar_pixmap,
+    create_nav_icon,
+    create_search_icon,
+)
 
 STYLE = """
-QMainWindow, QWidget { background: #ffffff; color: #1f2937; font-family: 'Segoe UI'; font-size: 14px; }
-QListWidget { background: #f3f4f6; border: none; padding: 14px 8px; outline: 0; }
-QListWidget::item { padding: 14px 12px; margin: 3px; border-radius: 7px; color: #4b5563; }
-QListWidget::item:selected { background: #2563eb; color: white; }
-QFrame#card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; }
-QLabel#cardTitle { font-size: 16px; font-weight: 700; color: #111827; padding-bottom: 4px; }
-QLabel#pageTitle { font-size: 26px; font-weight: 750; color: #111827; padding: 8px 0; }
-QLabel#heroTitle { font-size: 38px; font-weight: 800; color: #111827; }
-QLabel#heroSubtitle { color: #2563eb; font-weight: 700; letter-spacing: 1px; }
-QLabel#flowLabel, QLabel#analysisBox { background: #f9fafb; border: 1px solid #e5e7eb; padding: 18px; border-radius: 9px; color: #374151; }
-QLabel#muted { color: #6b7280; }
-QLabel#imagePanel { background: #f9fafb; border: 1px dashed #9ca3af; border-radius: 8px; color: #6b7280; }
-QPushButton { background: #f3f4f6; border: 1px solid #d1d5db; padding: 9px 14px; border-radius: 7px; color: #1f2937; }
-QWidget#imageToolbar QPushButton { padding: 7px 6px; min-width: 36px; }
-QPushButton:hover { background: #e5e7eb; }
-QPushButton#primaryButton { background: #2563eb; border: none; font-weight: 700; padding: 13px; }
-QPushButton#primaryButton:hover { background: #3b82f6; }
-QComboBox, QDoubleSpinBox { background: #ffffff; border: 1px solid #d1d5db; border-radius: 6px; padding: 7px; color: #1f2937; }
-QTableWidget { background: #ffffff; alternate-background-color: #f9fafb; border: 1px solid #e5e7eb; gridline-color: #e5e7eb; }
-QHeaderView::section { background: #f3f4f6; color: #1f2937; border: none; padding: 8px; }
-QScrollArea, QWidget#comparisonContent { background: #ffffff; }
-QScrollArea#dashboardScroll, QWidget#dashboardContent { background: #f8fafc; }
-QStatusBar { background: #f3f4f6; color: #4b5563; }
-QTreeWidget { background: #10213b; border: none; padding: 8px; outline: 0; color: #dbe6f4; }
-QTreeWidget::item { padding: 7px 6px; border-radius: 5px; }
-QTreeWidget::item:selected { background: #2563eb; color: white; }
-QTreeWidget::item:hover { background: #1b3458; }
-QLineEdit { padding: 9px; border: 1px solid #334155; border-radius: 7px; background: #18253d; color: white; }
-QLabel#dashboardTitle { color: #102447; font-family: Georgia; font-size: 48px; font-weight: 800; }
-QLabel#dashboardSubtitle { color: #102447; font-family: Georgia; font-size: 25px; font-weight: 700; }
-QLabel#dashboardDescription { color: #60789c; font-size: 15px; line-height: 1.45; }
-QLabel#dashboardSectionTitle { color: #102447; font-family: Georgia; font-size: 23px; font-weight: 750; padding-bottom: 5px; border-bottom: 3px solid #1264f5; }
-QPushButton#secondaryButton { background: #ffffff; border: 1px solid #c9d8ef; color: #174b9c; font-weight: 650; padding: 12px 15px; }
-QPushButton#secondaryButton:hover { background: #eef5ff; }
-QFrame#restorationPreview { background: #ffffff; border: 1px solid #cfe0f7; border-radius: 12px; }
-QLabel#restorationPreviewTitle { color: #123c78; font-size: 16px; font-weight: 750; }
-QFrame#dashboardPreviewTile { background: #f7fbff; border: 1px solid #dbe8f8; border-radius: 8px; }
-QLabel#dashboardPreviewTitle { color: #36506f; font-size: 11px; font-weight: 700; }
-QLabel#dashboardPreviewImage { background: #edf4fc; color: #64748b; border-radius: 5px; font-size: 11px; }
-QFrame#toolCard { background: #ffffff; border: 1px solid #dce8f8; border-radius: 11px; }
-QFrame#toolCard:hover { background: #f6faff; border-color: #87afe8; }
-QLabel#toolThumbnail { background: #edf4fc; border-radius: 7px; }
-QLabel#toolCardTitle { color: #102447; font-family: Georgia; font-size: 16px; font-weight: 700; }
-QLabel#toolCardDescription { color: #60789c; font-size: 13px; }
-QLabel#toolCardArrow { background: #e4f0ff; border-radius: 18px; color: #1264f5; font-size: 28px; font-weight: 700; }
-QFrame#projectGoal { background: #eaf4ff; border: 1px solid #c5defa; border-radius: 10px; }
-QLabel#goalText { color: #24466d; }
+/* Global typography and surfaces */
+QMainWindow, QWidget {
+    background: #f0f4f9;
+    color: #1e293b;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    font-size: 13px;
+}
+
+/* Ensure labels inside cards have transparent background */
+QFrame#heroCard QLabel,
+QFrame#restorationPreviewCard QLabel,
+QFrame#dashboardPreviewTile QLabel,
+QFrame#toolCard QLabel,
+QFrame#projectGoalBanner QLabel,
+QFrame#topNavBar QLabel {
+    background: transparent;
+}
+
+/* ========================================================
+   TOP NAVIGATION BAR (Dark Navy Blue)
+   ======================================================== */
+QFrame#topNavBar {
+    background-color: #0b132b;
+    border-bottom: 1px solid #1c2b4e;
+    min-height: 50px;
+    max-height: 50px;
+}
+
+QFrame#topNavBar QWidget {
+    background: transparent;
+}
+
+QLabel#brandTitle {
+    color: #ffffff;
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+}
+
+QLabel#brandSubtitle {
+    color: #818cf8;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+/* Navigation items */
+QPushButton.navBtn {
+    background: transparent;
+    color: #94a3b8;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 6px;
+    outline: none;
+    min-height: 28px;
+}
+
+QPushButton.navBtn:hover {
+    background: #172554;
+    color: #f8fafc;
+}
+
+QPushButton.navBtn[active="true"] {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2563eb, stop:1 #8b5cf6);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    font-weight: 700;
+    padding: 4px 7px;
+    min-height: 28px;
+}
+
+/* Search bar in nav */
+QFrame#navSearchFrame {
+    background: #131d38;
+    border: 1px solid #223253;
+    border-radius: 14px;
+    max-height: 28px;
+    min-height: 28px;
+}
+
+QFrame#navSearchFrame:focus-within {
+    border: 1px solid #3b82f6;
+    background: #162446;
+}
+
+QLineEdit#navSearchInput {
+    background: transparent;
+    border: none;
+    color: #f8fafc;
+    font-size: 11px;
+    padding: 1px 3px;
+}
+
+QLineEdit#navSearchInput::placeholder {
+    color: #64748b;
+}
+
+/* Profile button */
+QPushButton#profileBtn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 15px;
+    padding: 1px 4px 1px 1px;
+    color: #cbd5e1;
+    font-size: 10px;
+}
+
+QPushButton#profileBtn:hover {
+    background: #1a2744;
+    border-color: #2e3e60;
+}
+
+/* ========================================================
+   DASHBOARD & CARDS STYLING
+   ======================================================== */
+QScrollArea#dashboardScroll, QWidget#dashboardContent {
+    background: #f0f4f9;
+}
+
+/* Welcome Hero Card */
+QFrame#heroCard {
+    background: qradialgradient(cx:0.9, cy:0.2, radius:1.2, fx:0.9, fy:0.2,
+                                stop:0 #f5f3ff, stop:0.4 #f8faff, stop:1.0 #ffffff);
+    border: 1px solid #e0e7ff;
+    border-radius: 14px;
+}
+
+QLabel#welcomeBadge {
+    background: #eef2ff;
+    color: #4f46e5;
+    border: 1px solid #c7d2fe;
+    border-radius: 9px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+}
+
+QLabel#heroSubtitle {
+    color: #0f172a;
+    font-size: 15px;
+    font-weight: 750;
+}
+
+QLabel#heroDescription {
+    color: #64748b;
+    font-size: 11.5px;
+    line-height: 1.35;
+}
+
+QPushButton#heroPrimaryBtn {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2563eb, stop:1 #7c3aed);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 15px;
+}
+
+QPushButton#heroPrimaryBtn:hover {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1d4ed8, stop:1 #6d28d9);
+}
+
+QPushButton#heroSecondaryBtn {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 7px 14px;
+}
+
+QPushButton#heroSecondaryBtn:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+/* Restoration Preview Card */
+QFrame#restorationPreviewCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+}
+
+QLabel#restorationPreviewTitle {
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 750;
+}
+
+QPushButton#previewRefreshBtn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 13px;
+}
+
+QPushButton#previewRefreshBtn:hover {
+    background: #e2e8f0;
+}
+
+QFrame#dashboardPreviewTile {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+}
+
+QLabel#dashboardPreviewTitle {
+    color: #475569;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+QLabel#dashboardPreviewImage {
+    background: #f1f5f9;
+    border-radius: 5px;
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+/* Explore DIP Tools Section */
+QLabel#exploreSectionTitle {
+    color: #0f172a;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+QFrame#sectionUnderline {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2563eb, stop:1 #8b5cf6);
+    border-radius: 2px;
+}
+
+/* Tool Cards */
+QLabel#toolCardTitle {
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+QLabel#toolCardDescription {
+    color: #64748b;
+    font-size: 10.5px;
+    line-height: 1.25;
+}
+
+/* Bottom goal banner */
+QFrame#projectGoalBanner {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+}
+
+QLabel#goalText {
+    color: #1e3a8a;
+    font-size: 11px;
+}
+
+/* ========================================================
+   TOOLKIT COLLAPSIBLE SIDEBAR & WORKSPACE
+   ======================================================== */
+QWidget#toolkitSidebar {
+    background: #0f172a;
+    border-right: 1px solid #1e293b;
+}
+
+QPushButton#backToDashBtn {
+    background: #1e293b;
+    color: #93c5fd;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-weight: 700;
+    text-align: left;
+}
+
+QPushButton#backToDashBtn:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #3b82f6;
+}
+
+QTreeWidget#toolkitTree {
+    background: #0f172a;
+    border: none;
+    color: #cbd5e1;
+    font-size: 12px;
+    outline: none;
+}
+
+QTreeWidget#toolkitTree::item {
+    padding: 5px 7px;
+    margin: 1px 0px;
+    border-radius: 5px;
+}
+
+QTreeWidget#toolkitTree::item:hover {
+    background: #1e293b;
+    color: #ffffff;
+}
+
+QTreeWidget#toolkitTree::item:selected {
+    background: #2563eb;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* General standard controls */
+QFrame#card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+QLabel#cardTitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    padding-bottom: 4px;
+}
+
+QLabel#pageTitle {
+    font-size: 20px;
+    font-weight: 750;
+    color: #0f172a;
+    padding: 4px 0 6px 0;
+}
+
+QLabel#muted {
+    color: #64748b;
+}
+
+QPushButton {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #1e293b;
+    padding: 6px 12px;
+    font-weight: 600;
+}
+
+QPushButton:hover {
+    background: #f1f5f9;
+}
+
+QPushButton#primaryButton {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    font-weight: 700;
+    padding: 7px 13px;
+}
+
+QPushButton#primaryButton:hover {
+    background: #1d4ed8;
+}
+
+QComboBox, QSpinBox, QDoubleSpinBox {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 7px;
+    color: #1e293b;
+}
+
+QTableWidget {
+    background: #ffffff;
+    alternate-background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    gridline-color: #e2e8f0;
+}
+
+QHeaderView::section {
+    background: #f1f5f9;
+    color: #1e293b;
+    font-weight: 650;
+    border: none;
+    padding: 6px;
+}
+
+QStatusBar {
+    background: #0b132b;
+    color: #94a3b8;
+    border-top: 1px solid #1c2b4e;
+    font-size: 11px;
+}
+
+/* Floating Search Popup */
+QMenu {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 4px;
+    color: #f8fafc;
+}
+
+QMenu::item {
+    padding: 5px 14px;
+    border-radius: 4px;
+}
+
+QMenu::item:selected {
+    background-color: #2563eb;
+    color: #ffffff;
+}
+
+QMenu::separator {
+    height: 1px;
+    background: #1e293b;
+    margin: 3px 6px;
+}
 """
 
 
 class MainWindow(QMainWindow):
+    """Main desktop application window with full-width dark navy top navigation."""
+
     def __init__(self):
-        super().__init__(); self.setWindowTitle("DIP Studio — Digital Image Processing Laboratory")
-        self.resize(1440, 900); self.setMinimumSize(1000, 680); self.setStyleSheet(STYLE)
+        super().__init__()
+        self.setWindowTitle("DIP Studio — Digital Image Processing Laboratory")
+        self.resize(1440, 900)
+        self.setMinimumSize(1000, 680)
+        self.setStyleSheet(STYLE)
         self.state = ProjectState()
-        central = QWidget(); self.setCentralWidget(central); root = QHBoxLayout(central); root.setContentsMargins(0,0,0,0); root.setSpacing(0)
-        sidebar = QWidget(); sidebar.setStyleSheet("background:#10213b"); sidebar.setFixedWidth(300); side = QVBoxLayout(sidebar); side.setContentsMargins(12,16,12,12); side.setSpacing(8)
-        brand = QLabel("◉  DIP STUDIO\n    IMAGE LABORATORY"); brand.setStyleSheet("font-size:17px;font-weight:800;color:white;padding:12px"); side.addWidget(brand)
-        self.search=QLineEdit(); self.search.setPlaceholderText("Search features…"); side.addWidget(self.search)
-        self.nav=QTreeWidget(); self.nav.setHeaderHidden(True); self.nav.setIndentation(14); self.nav.setUniformRowHeights(True)
-        self.stack = QStackedWidget(); self.pages={}; self.category_items={}; self.core_items={}
-        core=self.nav.invisibleRootItem()
-        dashboard = DashboardPage(self.state)
-        for title, page in (("Dashboard",dashboard),("Gaussian Blur Restoration",RestorationPage(self.state)),("Restoration Comparison",ComparisonPage(self.state)),("Frequency Analysis",FrequencyPage(self.state)),("Experiments & Results",ExperimentsPage(self.state)),("Export Results",ExportPage(self.state)),("Project Information",ProjectInfoPage())):
-            item=QTreeWidgetItem([title]); core.addChild(item); self.pages[id(item)]=self.stack.addWidget(page); self.core_items[title]=item
-        categories={}
+
+        # Central widget container
+        central_widget = QWidget()
+        self.setCentralWidget(central_widget)
+        root_layout = QVBoxLayout(central_widget)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        # 1. Top Navigation Bar (Full width Dark Navy)
+        self.nav_bar = self._build_top_nav_bar()
+        root_layout.addWidget(self.nav_bar)
+
+        # 2. Main Workspace (Stacked widgets)
+        self.main_stack = QStackedWidget()
+        root_layout.addWidget(self.main_stack, 1)
+
+        # 3. Instantiate pages
+        self.pages: dict[str, int] = {}
+        self.nav_buttons: dict[str, QPushButton] = {}
+
+        # Instantiate core pages
+        self.dashboard_page = DashboardPage(self.state)
+        self.restoration_page = RestorationPage(self.state)
+        self.comparison_page = ComparisonPage(self.state)
+        self.frequency_page = FrequencyPage(self.state)
+        self.experiments_page = ExperimentsPage(self.state)
+        self.export_page = ExportPage(self.state)
+        self.project_info_page = ProjectInfoPage()
+
+        # Register core pages in main stack
+        core_pages_spec = [
+            ("Dashboard", "dashboard", self.dashboard_page),
+            ("Gaussian Blur Restoration", "restoration", self.restoration_page),
+            ("Restoration Comparison", "comparison", self.comparison_page),
+            ("Frequency Analysis", "frequency", self.frequency_page),
+            ("Experiments & Results", "experiments", self.experiments_page),
+            ("Export Results", "export", self.export_page),
+            ("Project Information", "info", self.project_info_page),
+        ]
+
+        for title, key, page_widget in core_pages_spec:
+            idx = self.main_stack.addWidget(page_widget)
+            self.pages[key] = idx
+
+        # 4. Instantiate Toolkit Workspace (Collapsible sidebar + DIP Tool Stack)
+        self.toolkit_widget, self.toolkit_stack, self.toolkit_tree, self.feature_page_map = (
+            self._build_toolkit_workspace()
+        )
+        self.toolkit_page_index = self.main_stack.addWidget(self.toolkit_widget)
+
+        # 5. Connect navigation actions
+        self._wire_navigation_buttons()
+
+        # Connect Dashboard actions
+        self.dashboard_page.start_requested.connect(
+            lambda: self.switch_to_page("restoration")
+        )
+        self.dashboard_page.documentation_requested.connect(
+            lambda: self.switch_to_page("info")
+        )
+        self.dashboard_page.category_requested.connect(self.open_category)
+
+        # Status Bar
+        status = QStatusBar()
+        self.setStatusBar(status)
+        self.state.message.connect(lambda msg: status.showMessage(msg, 5000))
+        status.showMessage("Ready · DIP Studio Laboratory Initialized")
+
+        # Set default active page: Dashboard
+        self.switch_to_page("dashboard")
+
+    def _build_top_nav_bar(self) -> QFrame:
+        """Create the full-width dark navy top navigation bar."""
+        bar = QFrame()
+        bar.setObjectName("topNavBar")
+        layout = QHBoxLayout(bar)
+        layout.setContentsMargins(12, 0, 12, 0)
+        layout.setSpacing(6)
+
+        # Left: Brand (Aperture logo + Title)
+        brand_widget = QWidget()
+        brand_layout = QHBoxLayout(brand_widget)
+        brand_layout.setContentsMargins(0, 0, 0, 0)
+        brand_layout.setSpacing(6)
+
+        logo_label = QLabel()
+        logo_label.setFixedSize(24, 24)
+        logo_label.setPixmap(create_aperture_pixmap(24))
+        brand_layout.addWidget(logo_label)
+
+        title_container = QVBoxLayout()
+        title_container.setSpacing(0)
+        title_container.setAlignment(Qt.AlignVCenter)
+
+        brand_title = QLabel("DIP Studio")
+        brand_title.setObjectName("brandTitle")
+        title_container.addWidget(brand_title)
+
+        brand_sub = QLabel("Image Laboratory")
+        brand_sub.setObjectName("brandSubtitle")
+        title_container.addWidget(brand_sub)
+
+        brand_layout.addLayout(title_container)
+        layout.addWidget(brand_widget)
+
+        layout.addSpacing(4)
+
+        # Center: Horizontal Navigation Buttons
+        self.nav_button_container = QHBoxLayout()
+        self.nav_button_container.setSpacing(1)
+        layout.addLayout(self.nav_button_container)
+
+        layout.addStretch(1)
+
+        # Right: Search Bar
+        search_frame = QFrame()
+        search_frame.setObjectName("navSearchFrame")
+        search_layout = QHBoxLayout(search_frame)
+        search_layout.setContentsMargins(6, 0, 6, 0)
+        search_layout.setSpacing(3)
+
+        search_icon = QLabel()
+        search_icon.setFixedSize(13, 13)
+        search_icon.setPixmap(create_search_icon("#94a3b8", 13))
+        search_layout.addWidget(search_icon)
+
+        self.search_input = QLineEdit()
+        self.search_input.setObjectName("navSearchInput")
+        self.search_input.setPlaceholderText("Search features...")
+        self.search_input.setFixedWidth(110)
+        self.search_input.textChanged.connect(self._on_search_query_changed)
+        self.search_input.returnPressed.connect(self._on_search_enter_pressed)
+        search_layout.addWidget(self.search_input)
+
+        layout.addWidget(search_frame)
+
+        layout.addSpacing(2)
+
+        # Right: User Profile Avatar & Dropdown Menu
+        self.profile_btn = QPushButton()
+        self.profile_btn.setObjectName("profileBtn")
+        self.profile_btn.setCursor(Qt.PointingHandCursor)
+        self.profile_btn.setIcon(QIcon(create_avatar_pixmap("DJ", 26)))
+        self.profile_btn.setIconSize(QSize(26, 26))
+        self.profile_btn.setText(" ▼")
+        self.profile_btn.clicked.connect(self._show_profile_menu)
+        layout.addWidget(self.profile_btn)
+
+        return bar
+
+    def _wire_navigation_buttons(self):
+        """Build and wire the 7 horizontal navigation buttons in the top bar."""
+        nav_items = [
+            ("dashboard", "Dashboard", "dashboard"),
+            ("restoration", "Gaussian Blur Restoration", "restoration"),
+            ("comparison", "Restoration Comparison", "comparison"),
+            ("frequency", "Frequency Analysis", "frequency"),
+            ("experiments", "Experiments & Results", "experiments"),
+            ("export", "Export Results", "export"),
+            ("info", "Project Information", "info"),
+        ]
+
+        for key, label, icon_name in nav_items:
+            btn = QPushButton(f" {label}")
+            btn.setProperty("class", "navBtn")
+            btn.setObjectName(f"nav_{key}")
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.setIcon(create_nav_icon(icon_name, "#94a3b8", 13))
+            btn.setIconSize(QSize(13, 13))
+            btn.setProperty("active", "false")
+            btn.clicked.connect(lambda checked=False, k=key: self.switch_to_page(k))
+            self.nav_button_container.addWidget(btn)
+            self.nav_buttons[key] = btn
+
+    def _build_toolkit_workspace(self):
+        """Build the workspace for traditional DIP features with collapsible navigator."""
+        container = QWidget()
+        layout = QHBoxLayout(container)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        # Left toolkit sidebar
+        sidebar = QWidget()
+        sidebar.setObjectName("toolkitSidebar")
+        sidebar.setFixedWidth(270)
+        side_layout = QVBoxLayout(sidebar)
+        side_layout.setContentsMargins(10, 12, 10, 10)
+        side_layout.setSpacing(8)
+
+        # Back to Dashboard button
+        back_btn = QPushButton("◀  Back to Dashboard")
+        back_btn.setObjectName("backToDashBtn")
+        back_btn.setCursor(Qt.PointingHandCursor)
+        back_btn.clicked.connect(lambda: self.switch_to_page("dashboard"))
+        side_layout.addWidget(back_btn)
+
+        # Section header
+        toolkit_header = QLabel("DIP Operations Catalog")
+        toolkit_header.setStyleSheet("color: #94a3b8; font-size: 11px; font-weight: 700; padding: 4px 4px;")
+        side_layout.addWidget(toolkit_header)
+
+        # Tree of all DIP categories and features
+        tree = QTreeWidget()
+        tree.setObjectName("toolkitTree")
+        tree.setHeaderHidden(True)
+        tree.setIndentation(12)
+        tree.setUniformRowHeights(True)
+
+        side_layout.addWidget(tree, 1)
+
+        # Version label
+        ver = QLabel("Traditional DIP · Extensible Toolkit")
+        ver.setStyleSheet("color: #64748b; font-size: 10.5px; padding: 4px;")
+        side_layout.addWidget(ver)
+
+        layout.addWidget(sidebar)
+
+        # Right: Toolkit stacked widget for feature pages
+        toolkit_stack = QStackedWidget()
+        layout.addWidget(toolkit_stack, 1)
+
+        feature_page_map = {}
+        category_nodes = {}
+
         for feature in FEATURES:
-            parent=categories.get(feature.category)
-            if parent is None: parent=QTreeWidgetItem([feature.category]); core.addChild(parent); parent.setExpanded(False); categories[feature.category]=parent; self.category_items[feature.category]=parent
-            item=QTreeWidgetItem([feature.title]); parent.addChild(item)
-            page = CroppingPage(feature) if feature.title == "Image Cropping and ROI" else DipPage(feature)
-            self.pages[id(item)]=self.stack.addWidget(page)
-        self.nav.expandItem(core.child(0)); side.addWidget(self.nav,1); version=QLabel("Traditional DIP · extensible toolkit"); version.setStyleSheet("color:#91a0b8;padding:8px"); side.addWidget(version); root.addWidget(sidebar)
-        root.addWidget(self.stack,1)
-        self.nav.itemClicked.connect(self.open_item); self.search.textChanged.connect(self.filter_features)
-        self.nav.setCurrentItem(self.core_items["Dashboard"]); self.stack.setCurrentIndex(self.pages[id(self.core_items["Dashboard"])])
-        dashboard.start_requested.connect(lambda:self.open_item(self.core_items["Gaussian Blur Restoration"]))
-        dashboard.documentation_requested.connect(lambda:self.open_item(self.core_items["Project Information"]))
-        dashboard.category_requested.connect(self.open_category)
-        status=QStatusBar(); self.setStatusBar(status); self.state.message.connect(lambda message:status.showMessage(message,5000)); status.showMessage("Ready")
+            parent = category_nodes.get(feature.category)
+            if parent is None:
+                parent = QTreeWidgetItem([feature.category])
+                parent.setExpanded(False)
+                tree.addTopLevelItem(parent)
+                category_nodes[feature.category] = parent
 
-    def open_item(self,item,column=0):
-        page=self.pages.get(id(item))
-        if page is not None: self.stack.setCurrentIndex(page)
+            child = QTreeWidgetItem([feature.title])
+            parent.addChild(child)
 
-    def filter_features(self,text):
-        query=text.strip().casefold()
-        for i in range(self.nav.topLevelItemCount()):
-            parent=self.nav.topLevelItem(i); visible=query in parent.text(0).casefold(); child_visible=False
-            for j in range(parent.childCount()):
-                child=parent.child(j); match=query in child.text(0).casefold(); child.setHidden(bool(query) and not match); child_visible|=match
-            parent.setHidden(bool(query) and not (visible or child_visible))
-            if query and child_visible: parent.setExpanded(True)
+            # Build page
+            if feature.title == "Image Cropping and ROI":
+                page = CroppingPage(feature)
+            else:
+                page = DipPage(feature)
 
-    def open_category(self, category: str):
-        """Open the first real workspace in a dashboard category card."""
-        parent = self.category_items.get(category)
-        if parent is None or parent.childCount() == 0:
+            idx = toolkit_stack.addWidget(page)
+            feature_page_map[feature.title] = (idx, child)
+
+        tree.itemClicked.connect(self._on_toolkit_tree_clicked)
+
+        return container, toolkit_stack, tree, feature_page_map
+
+    def switch_to_page(self, key: str):
+        """Switch to one of the 7 core pages and update active navigation styling."""
+        if key in self.pages:
+            self.main_stack.setCurrentIndex(self.pages[key])
+
+            # Update active navigation button properties
+            for nav_key, btn in self.nav_buttons.items():
+                is_active = (nav_key == key)
+                btn.setProperty("active", "true" if is_active else "false")
+                # Reload style
+                btn.style().unpolish(btn)
+                btn.style().polish(btn)
+                # Update icon color
+                btn.setIcon(create_nav_icon(nav_key, "#ffffff" if is_active else "#94a3b8", 13))
+
+    def open_feature(self, feature_title: str):
+        """Navigate to a specific granular DIP toolkit feature."""
+        if feature_title not in self.feature_page_map:
             return
-        parent.setExpanded(True)
-        child = parent.child(0)
-        self.nav.setCurrentItem(child)
-        self.open_item(child)
+
+        idx, item = self.feature_page_map[feature_title]
+        self.toolkit_stack.setCurrentIndex(idx)
+        self.toolkit_tree.setCurrentItem(item)
+        if item.parent():
+            item.parent().setExpanded(True)
+
+        # Switch main stack to the toolkit workspace
+        self.main_stack.setCurrentIndex(self.toolkit_page_index)
+
+        # Clear top nav active highlight (since we are in a sub-tool)
+        for nav_key, btn in self.nav_buttons.items():
+            btn.setProperty("active", "false")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+            btn.setIcon(create_nav_icon(nav_key, "#94a3b8", 13))
+
+        self.statusBar().showMessage(f"Opened tool: {feature_title}", 4000)
+
+    def open_category(self, category_name: str):
+        """When a user clicks one of the 6 tool cards on Dashboard, open that category."""
+        # Find the first feature belonging to this category
+        for feature in FEATURES:
+            if feature.category == category_name:
+                self.open_feature(feature.title)
+                return
+
+    def _on_toolkit_tree_clicked(self, item: QTreeWidgetItem, column: int = 0):
+        """Handle clicks on the toolkit sidebar tree."""
+        if item.childCount() > 0:
+            item.setExpanded(not item.isExpanded())
+            return
+
+        title = item.text(0)
+        if title in self.feature_page_map:
+            idx, _ = self.feature_page_map[title]
+            self.toolkit_stack.setCurrentIndex(idx)
+            self.statusBar().showMessage(f"Active workspace: {title}", 3000)
+
+    def _on_search_query_changed(self, text: str):
+        """Interactive search filter matching features and core pages."""
+        query = text.strip().casefold()
+        if not query:
+            return
+
+        # Build matches list
+        matches = []
+        for nav_key, title, _ in [
+            ("dashboard", "Dashboard", "dashboard"),
+            ("restoration", "Gaussian Blur Restoration", "restoration"),
+            ("comparison", "Restoration Comparison", "comparison"),
+            ("frequency", "Frequency Analysis", "frequency"),
+            ("experiments", "Experiments & Results", "experiments"),
+            ("export", "Export Results", "export"),
+            ("info", "Project Information & Documentation", "info"),
+        ]:
+            if query in title.casefold():
+                matches.append(("core", nav_key, title))
+
+        for feature in FEATURES:
+            if query in feature.title.casefold() or query in feature.category.casefold():
+                matches.append(("feature", feature.title, f"{feature.title}  ·  ({feature.category})"))
+
+        if matches and self.search_input.hasFocus():
+            self._show_search_popup(matches[:8])
+
+    def _show_search_popup(self, matches: list[tuple[str, str, str]]):
+        """Display an instant floating search results menu directly below the search input."""
+        menu = QMenu(self)
+        menu.setObjectName("searchMenu")
+
+        for kind, target, display_text in matches:
+            action = QAction(display_text, menu)
+            if kind == "core":
+                action.triggered.connect(lambda checked=False, k=target: self._navigate_from_search(k, True))
+            else:
+                action.triggered.connect(lambda checked=False, t=target: self._navigate_from_search(t, False))
+            menu.addAction(action)
+
+        pos = self.search_input.mapToGlobal(QPoint(0, self.search_input.height() + 4))
+        menu.popup(pos)
+
+    def _navigate_from_search(self, target: str, is_core: bool):
+        self.search_input.clear()
+        if is_core:
+            self.switch_to_page(target)
+        else:
+            self.open_feature(target)
+
+    def _on_search_enter_pressed(self):
+        query = self.search_input.text().strip().casefold()
+        if not query:
+            return
+
+        # Check core pages
+        for nav_key, title in [
+            ("dashboard", "Dashboard"),
+            ("restoration", "Gaussian Blur Restoration"),
+            ("comparison", "Restoration Comparison"),
+            ("frequency", "Frequency Analysis"),
+            ("experiments", "Experiments & Results"),
+            ("export", "Export Results"),
+            ("info", "Project Information"),
+        ]:
+            if query in title.casefold():
+                self._navigate_from_search(nav_key, True)
+                return
+
+        # Check feature pages
+        for feature in FEATURES:
+            if query in feature.title.casefold():
+                self._navigate_from_search(feature.title, False)
+                return
+
+    def _show_profile_menu(self):
+        """Display user profile menu with project author information and actions."""
+        menu = QMenu(self)
+        menu.setObjectName("profileMenu")
+
+        # Author header
+        header_action = QAction("👤  Dipesh Jain (Author / Student)", menu)
+        header_action.setEnabled(False)
+        menu.addAction(header_action)
+
+        info_action = QAction("🎓  DIP Studio — Digital Image Processing Lab", menu)
+        info_action.setEnabled(False)
+        menu.addAction(info_action)
+
+        menu.addSeparator()
+
+        doc_action = QAction("📑  Project Information & Documentation", menu)
+        doc_action.triggered.connect(lambda: self.switch_to_page("info"))
+        menu.addAction(doc_action)
+
+        restore_action = QAction("🔬  Open Gaussian Blur Restoration", menu)
+        restore_action.triggered.connect(lambda: self.switch_to_page("restoration"))
+        menu.addAction(restore_action)
+
+        reset_action = QAction("🔄  Reset Project State", menu)
+        reset_action.triggered.connect(self._reset_project_state)
+        menu.addAction(reset_action)
+
+        menu.addSeparator()
+
+        exit_action = QAction("❌  Exit Application", menu)
+        exit_action.triggered.connect(self.close)
+        menu.addAction(exit_action)
+
+        pos = self.profile_btn.mapToGlobal(QPoint(0, self.profile_btn.height() + 4))
+        menu.exec(pos)
+
+    def _reset_project_state(self):
+        """Reset the shared project state to initial state."""
+        self.state.reset()
+        self.dashboard_page.refresh()
+        self.statusBar().showMessage("Project state and image cache reset to initial state.", 4000)
