@@ -727,7 +727,17 @@ class RestorationPage(QWidget):
 
     def on_result(self, result):
         d = self.state.data
-        a = self.pending_action
+        if isinstance(result, dict) and "original_shape" in result:
+            a = "load"
+        elif isinstance(result, dict) and "method" in result:
+            a = result["method"]
+        elif isinstance(result, dict) and "degraded" in result and "otf" in result:
+            a = "blur"
+        elif isinstance(result, np.ndarray):
+            a = "noise"
+        else:
+            a = self.pending_action
+
         if a == "load":
             d.path = self.pending_path
             d.original = result["image"]
@@ -755,11 +765,13 @@ class RestorationPage(QWidget):
             setattr(d, f"{a}_time", result["time"])
             setattr(d, f"{a}_metrics", result["metrics"])
             d.otf = result["otf"]
+            d.last_restoration_method = a
 
         if a in ("load", "blur", "noise"):
             d.inverse = d.wiener = None
             d.inverse_metrics = d.wiener_metrics = None
             d.inverse_response = d.wiener_response = None
+            d.last_restoration_method = None
 
         msg_map = {
             "load": "Image loaded successfully",
@@ -784,6 +796,7 @@ class RestorationPage(QWidget):
             d.inverse = d.wiener = None
             d.inverse_metrics = d.wiener_metrics = None
             d.inverse_response = d.wiener_response = None
+            d.last_restoration_method = None
 
         if d.controlled:
             self.blur_btn.setEnabled(True)

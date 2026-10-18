@@ -122,6 +122,7 @@ def frequency_task(
     kernel=15,
     sigma=3.0,
     response=None,
+    response_source="auto",
     transform_type="DFT (Fourier)",
     spectrum_mode="Log Magnitude",
     filter_type="Gaussian Low Pass",
@@ -162,15 +163,29 @@ def frequency_task(
         deg_spec = compute_spectrum(degraded_array, transform_type=transform_type, mode=spectrum_mode)
 
         context.report(75, "Generating restoration filter response...")
+        actual_source = response_source
         if response is None:
             # Derive Wiener restoration response from H(u,v): W = H* / (|H|^2 + K)
             k_const = 0.02
             h_sq = h_filter**2
             resp_filter = np.abs(h_filter / (h_sq + k_const))
+            actual_source = "synthesized"
         else:
-            resp_filter = np.asarray(response)
-            if resp_filter.shape != shape:
-                resp_filter = np.abs(h_filter / (h_filter**2 + 0.02))
+            try:
+                resp_arr = np.asarray(response)
+                if resp_arr.size > 0 and resp_arr.shape[:2] == shape and np.all(np.isfinite(resp_arr)):
+                    # If response comes from unshifted OTF filtering, shift DC to center for visual consistency
+                    resp_filter = np.fft.fftshift(np.abs(resp_arr))
+                else:
+                    k_const = 0.02
+                    h_sq = h_filter**2
+                    resp_filter = np.abs(h_filter / (h_sq + k_const))
+                    actual_source = "synthesized"
+            except Exception:
+                k_const = 0.02
+                h_sq = h_filter**2
+                resp_filter = np.abs(h_filter / (h_sq + k_const))
+                actual_source = "synthesized"
 
         context.report(85, "Rendering scientific colormaps...")
         # Colormap visual representations
@@ -202,6 +217,7 @@ def frequency_task(
             "otf": otf_value,
             "response": resp_filter,
             "response_rgb": resp_rgb,
+            "response_source": actual_source,
             "metrics": spectral_metrics,
             "transform_type": transform_type,
             "spectrum_mode": spectrum_mode,

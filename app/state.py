@@ -24,6 +24,7 @@ class ProjectData:
     kernel_size: int = 15
     sigma: float = 3.0
     noise: float = 0.0
+    last_restoration_method: str | None = None
     experiments: pd.DataFrame = field(default_factory=pd.DataFrame)
 
 

@@ -47,6 +47,21 @@ from .ui_icons import (
 logger = logging.getLogger(__name__)
 
 
+def validate_frequency_response(response: object, expected_shape: tuple[int, int]) -> tuple[bool, str]:
+    """Validate a frequency response array safely without ambiguous truth-value checks."""
+    if response is None:
+        return False, "Response is None"
+    if not isinstance(response, np.ndarray):
+        return False, f"Expected numpy.ndarray, got {type(response).__name__}"
+    if response.size == 0:
+        return False, "Response array is empty"
+    if response.shape[:2] != expected_shape:
+        return False, f"Response shape {response.shape[:2]} does not match image shape {expected_shape}"
+    if not np.all(np.isfinite(response)):
+        return False, "Response contains NaN or infinite values"
+    return True, "Valid"
+
+
 class FrequencyPage(QWidget):
     """Scientific desktop workspace for Frequency Domain Analysis."""
 
@@ -256,7 +271,24 @@ class FrequencyPage(QWidget):
         col_d0.addWidget(self.spin_d0)
         controls_row.addLayout(col_d0)
 
-        # 6. Run Analysis Button
+        # 6. Restoration Response
+        col_resp = QVBoxLayout()
+        col_resp.setSpacing(2)
+        lbl_resp = QLabel("Restoration Response")
+        lbl_resp.setObjectName("paramLabel")
+        self.combo_restoration_resp = QComboBox()
+        self.combo_restoration_resp.setObjectName("settingsCombo")
+        self.combo_restoration_resp.addItems([
+            "Auto (Selected/Latest)",
+            "Wiener Filter Response",
+            "Inverse Filter Response",
+            "Synthesized from Filter",
+        ])
+        col_resp.addWidget(lbl_resp)
+        col_resp.addWidget(self.combo_restoration_resp)
+        controls_row.addLayout(col_resp)
+
+        # 7. Run Analysis Button
         col_btn = QVBoxLayout()
         col_btn.setSpacing(2)
         col_btn.addWidget(QLabel(""))  # Spacing alignment
@@ -457,6 +489,7 @@ class FrequencyPage(QWidget):
         self.controller.result.connect(self._on_result)
         self.controller.error.connect(self._on_error)
         self.controller.busy_changed.connect(self._on_busy)
+        self.state.changed.connect(self._on_state_changed)
 
         # Initialize image
         self._ensure_initial_image()
@@ -464,6 +497,13 @@ class FrequencyPage(QWidget):
     # -------------------------------------------------------------
     # IMAGE MANAGEMENT & INITIALIZATION
     # -------------------------------------------------------------
+    def _on_state_changed(self):
+        """Synchronize with project state changes from other workspaces."""
+        d = self.state.data
+        if d.original is not None and (self._current_image is None or self._current_image is not d.original):
+            fname = Path(d.path).name if d.path else "observation.png"
+            self._set_active_image(d.original, fname)
+
     def _ensure_initial_image(self):
         """Ensure an active image is ready in state or load default benchmark asset."""
         d = self.state.data
@@ -521,7 +561,20 @@ class FrequencyPage(QWidget):
         try:
             img = read_image(path)
             fname = Path(path).name
-            self.state.data.original = img
+            d = self.state.data
+            d.original = img
+            d.path = path
+            # Invalidate dependent responses and degraded observations from previous image
+            d.degraded = None
+            d.otf = None
+            d.inverse = None
+            d.wiener = None
+            d.inverse_response = None
+            d.wiener_response = None
+            d.inverse_metrics = None
+            d.wiener_metrics = None
+            d.last_restoration_method = None
+
             self._set_active_image(img, fname)
             self.status_msg.setText(f"Loaded {fname} — click Run Analysis")
             self.state.notify(f"Loaded {fname} for frequency analysis")
@@ -542,7 +595,15 @@ class FrequencyPage(QWidget):
         d = self.state.data
         img = self._current_image if self._current_image is not None else d.original
         if img is None:
-            QMessageBox.warning(self, "No Image", "Please select an input image first.")
+            QMessageBox.warning(self, "No Image Selected", "Please select or load an input image first.")
+            return
+
+        if not isinstance(img, np.ndarray) or img.size == 0 or img.ndim not in (2, 3):
+            QMessageBox.warning(self, "Invalid Image", "The loaded image data is invalid.")
+            return
+
+        if not np.all(np.isfinite(img)):
+            QMessageBox.warning(self, "Invalid Numerical Values", "The input image contains NaN or infinite values.")
             return
 
         transform_type = self.combo_transform.currentText()
@@ -554,15 +615,91 @@ class FrequencyPage(QWidget):
         self.card_h_transfer.card_title = f"{filter_type.split()[0]} H(u,v)"
         self.card_h_transfer.title_label.setText(f"{filter_type.split()[0]} H(u,v)")
 
+        # Determine response selection based on combo and state
+        shape = img.shape[:2]
+        resp_selection_mode = getattr(self, "combo_restoration_resp", None)
+        mode_text = resp_selection_mode.currentText() if resp_selection_mode else "Auto (Selected/Latest)"
+
+        wiener_valid, w_reason = validate_frequency_response(d.wiener_response, shape)
+        inverse_valid, inv_reason = validate_frequency_response(d.inverse_response, shape)
+
+        # Clear stale responses if shapes are mismatched with active image
+        if d.wiener_response is not None and not wiener_valid and "shape" in w_reason:
+            logger.warning("Discarding stale Wiener response with mismatched shape: %s", w_reason)
+            d.wiener_response = None
+        if d.inverse_response is not None and not inverse_valid and "shape" in inv_reason:
+            logger.warning("Discarding stale Inverse response with mismatched shape: %s", inv_reason)
+            d.inverse_response = None
+
+        selected_response = None
+        response_source = "synthesized"
+
+        if "Wiener" in mode_text:
+            if wiener_valid:
+                selected_response = d.wiener_response
+                response_source = "wiener"
+            else:
+                logger.warning("Wiener response requested but unavailable (%s); synthesizing response.", w_reason)
+                self.status_msg.setText("Wiener response not yet computed; synthesizing response from H(u,v)...")
+                response_source = "synthesized"
+        elif "Inverse" in mode_text:
+            if inverse_valid:
+                selected_response = d.inverse_response
+                response_source = "inverse"
+            else:
+                logger.warning("Inverse response requested but unavailable (%s); synthesizing response.", inv_reason)
+                self.status_msg.setText("Inverse response not yet computed; synthesizing response from H(u,v)...")
+                response_source = "synthesized"
+        elif "Synthesized" in mode_text:
+            selected_response = None
+            response_source = "synthesized"
+        else:
+            # Auto (Selected/Latest)
+            intended_method = getattr(d, "last_restoration_method", None)
+            if intended_method == "inverse":
+                if inverse_valid:
+                    selected_response = d.inverse_response
+                    response_source = "inverse"
+                elif wiener_valid:
+                    selected_response = d.wiener_response
+                    response_source = "wiener"
+            elif intended_method == "wiener":
+                if wiener_valid:
+                    selected_response = d.wiener_response
+                    response_source = "wiener"
+                elif inverse_valid:
+                    selected_response = d.inverse_response
+                    response_source = "inverse"
+            else:
+                # If neither was recorded as last, check whichever is available
+                if wiener_valid and inverse_valid:
+                    # Prefer the one matching an active restored image
+                    if d.inverse is not None and d.wiener is None:
+                        selected_response = d.inverse_response
+                        response_source = "inverse"
+                    else:
+                        selected_response = d.wiener_response
+                        response_source = "wiener"
+                elif wiener_valid:
+                    selected_response = d.wiener_response
+                    response_source = "wiener"
+                elif inverse_valid:
+                    selected_response = d.inverse_response
+                    response_source = "inverse"
+                else:
+                    selected_response = None
+                    response_source = "synthesized"
+
         self.status_msg.setText("Calculating 2D spectra and transfer functions...")
         self.controller.start(
             frequency_task(
                 original=img,
                 degraded=None,
-                otf=d.otf,
+                otf=d.otf if (d.otf is not None and getattr(d.otf, "shape", None) == shape) else None,
                 kernel=d.kernel_size if d.kernel_size else 15,
                 sigma=d.sigma if d.sigma else 3.0,
-                response=d.wiener_response or d.inverse_response,
+                response=selected_response,
+                response_source=response_source,
                 transform_type=transform_type,
                 spectrum_mode=spectrum_mode,
                 filter_type=filter_type,
@@ -582,6 +719,8 @@ class FrequencyPage(QWidget):
         self.combo_spectrum.setEnabled(not busy)
         self.combo_filter.setEnabled(not busy)
         self.spin_d0.setEnabled(not busy)
+        if hasattr(self, "combo_restoration_resp"):
+            self.combo_restoration_resp.setEnabled(not busy)
         self.progress_bar.setVisible(busy)
 
     def _on_error(self, err_msg: str):
@@ -608,6 +747,15 @@ class FrequencyPage(QWidget):
 
             # 6. Restoration Response (Colormapped RGB)
             self.card_restoration_resp.set_image(result["response_rgb"])
+            source = result.get("response_source", "synthesized")
+            if source == "wiener":
+                title_text = "Wiener Filter Response W(u,v)"
+            elif source == "inverse":
+                title_text = "Inverse Filter Response W(u,v)"
+            else:
+                title_text = "Restoration Filter Response W(u,v)"
+            self.card_restoration_resp.card_title = title_text
+            self.card_restoration_resp.title_label.setText(title_text)
 
             # Update State Data
             self.state.data.degraded = result["degraded"]
