@@ -41,6 +41,7 @@ def image_metrics(reference: np.ndarray, candidate: np.ndarray) -> dict[str, flo
     ref = np.clip(reference_raw.astype(np.float64), low, high)
     cand = np.clip(candidate_raw.astype(np.float64), low, high)
     mse = float(np.mean((ref - cand) ** 2))
+    mae = float(np.mean(np.abs(ref - cand)))
     psnr = float("inf") if mse == 0 else 10.0 * math.log10((data_range ** 2) / mse)
     kwargs = {"data_range": data_range}
     if ref.ndim == 3:
@@ -51,4 +52,4 @@ def image_metrics(reference: np.ndarray, candidate: np.ndarray) -> dict[str, flo
     if win_size < 3:
         raise ValueError("Images must be at least 3 pixels wide and high for SSIM.")
     ssim = float(structural_similarity(ref, cand, win_size=win_size, **kwargs))
-    return {"MSE": mse, "PSNR": psnr, "SSIM": ssim}
+    return {"MSE": mse, "PSNR": psnr, "SSIM": ssim, "MAE": mae}

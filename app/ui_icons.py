@@ -545,3 +545,400 @@ def create_info_circle_pixmap(size: int = 16, color: str = "#2563eb") -> QPixmap
     painter.end()
     return pixmap
 
+
+def create_play_pixmap(size: int = 12, color: str = "#ffffff") -> QPixmap:
+    """Draw a minimalist solid right-pointing play triangle."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QBrush(qcolor))
+
+    s = float(size)
+    path = QPainterPath()
+    path.moveTo(s * 0.25, s * 0.18)
+    path.lineTo(s * 0.82, s * 0.5)
+    path.lineTo(s * 0.25, s * 0.82)
+    path.closeSubpath()
+    painter.drawPath(path)
+
+    painter.end()
+    return pixmap
+
+
+def create_export_pixmap(size: int = 14, color: str = "#2563eb") -> QPixmap:
+    """Draw a minimalist export/upload arrow icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    # Bottom tray
+    path = QPainterPath()
+    path.moveTo(s * 0.18, s * 0.58)
+    path.lineTo(s * 0.18, s * 0.82)
+    path.lineTo(s * 0.82, s * 0.82)
+    path.lineTo(s * 0.82, s * 0.58)
+    painter.drawPath(path)
+
+    # Arrow stem
+    painter.drawLine(QPointF(s * 0.5, s * 0.65), QPointF(s * 0.5, s * 0.18))
+    # Arrow head
+    arrow_head = QPainterPath()
+    arrow_head.moveTo(s * 0.32, s * 0.35)
+    arrow_head.lineTo(s * 0.5, s * 0.18)
+    arrow_head.lineTo(s * 0.68, s * 0.35)
+    painter.drawPath(arrow_head)
+
+    painter.end()
+    return pixmap
+
+
+def create_book_pixmap(size: int = 14, color: str = "#2563eb") -> QPixmap:
+    """Draw a minimalist open book / documentation vector icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    # Left page
+    p_left = QPainterPath()
+    p_left.moveTo(s * 0.5, s * 0.3)
+    p_left.cubicTo(s * 0.38, s * 0.22, s * 0.25, s * 0.25, s * 0.15, s * 0.28)
+    p_left.lineTo(s * 0.15, s * 0.78)
+    p_left.cubicTo(s * 0.25, s * 0.75, s * 0.38, s * 0.72, s * 0.5, s * 0.8)
+    p_left.closeSubpath()
+    painter.drawPath(p_left)
+
+    # Right page
+    p_right = QPainterPath()
+    p_right.moveTo(s * 0.5, s * 0.3)
+    p_right.cubicTo(s * 0.62, s * 0.22, s * 0.75, s * 0.25, s * 0.85, s * 0.28)
+    p_right.lineTo(s * 0.85, s * 0.78)
+    p_right.cubicTo(s * 0.75, s * 0.75, s * 0.62, s * 0.72, s * 0.5, s * 0.8)
+    p_right.closeSubpath()
+    painter.drawPath(p_right)
+
+    painter.end()
+    return pixmap
+
+
+def create_lightbulb_pixmap(size: int = 16, color: str = "#2563eb") -> QPixmap:
+    """Draw a minimalist lightbulb vector icon for insights/observations."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    # Bulb outline
+    p = QPainterPath()
+    p.moveTo(s * 0.35, s * 0.68)
+    p.cubicTo(s * 0.25, s * 0.55, s * 0.22, s * 0.38, s * 0.35, s * 0.24)
+    p.cubicTo(s * 0.42, s * 0.16, s * 0.58, s * 0.16, s * 0.65, s * 0.24)
+    p.cubicTo(s * 0.78, s * 0.38, s * 0.75, s * 0.55, s * 0.65, s * 0.68)
+    painter.drawPath(p)
+
+    # Base lines
+    painter.drawLine(QPointF(s * 0.38, s * 0.76), QPointF(s * 0.62, s * 0.76))
+    painter.drawLine(QPointF(s * 0.42, s * 0.85), QPointF(s * 0.58, s * 0.85))
+
+    painter.end()
+    return pixmap
+
+
+def create_math_pixmap(size: int = 16, color: str = "#2563eb") -> QPixmap:
+    """Draw a minimalist Sigma summation / math formula vector icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    path = QPainterPath()
+    path.moveTo(s * 0.75, s * 0.2)
+    path.lineTo(s * 0.25, s * 0.2)
+    path.lineTo(s * 0.52, s * 0.5)
+    path.lineTo(s * 0.25, s * 0.8)
+    path.lineTo(s * 0.75, s * 0.8)
+    painter.drawPath(path)
+
+    painter.end()
+    return pixmap
+
+
+def create_stop_pixmap(size: int = 14, color: str = "#dc2626") -> QPixmap:
+    """Draw a minimalist solid stop square."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QBrush(qcolor))
+
+    s = float(size)
+    m = s * 0.22
+    painter.drawRoundedRect(QRectF(m, m, s - 2 * m, s - 2 * m), 2, 2)
+
+    painter.end()
+    return pixmap
+
+
+def create_table_pixmap(size: int = 15, color: str = "#2563eb") -> QPixmap:
+    """Draw a minimalist grid table vector icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    pad = s * 0.15
+    w = s - 2 * pad
+    painter.drawRoundedRect(QRectF(pad, pad, w, w), 2, 2)
+
+    # Header line
+    painter.drawLine(QPointF(pad, pad + w * 0.38), QPointF(pad + w, pad + w * 0.38))
+    # Vertical divider
+    painter.drawLine(QPointF(pad + w * 0.45, pad + w * 0.38), QPointF(pad + w * 0.45, pad + w))
+
+    painter.end()
+    return pixmap
+
+
+def create_chart_pixmap(size: int = 15, color: str = "#2563eb") -> QPixmap:
+    """Draw a minimalist line chart / graph vector icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    pad = s * 0.15
+
+    # Axes
+    painter.drawLine(QPointF(pad, pad), QPointF(pad, s - pad))
+    painter.drawLine(QPointF(pad, s - pad), QPointF(s - pad, s - pad))
+
+    # Trend line with nodes
+    p1 = QPointF(pad + (s - 2 * pad) * 0.15, s - pad - (s - 2 * pad) * 0.3)
+    p2 = QPointF(pad + (s - 2 * pad) * 0.5, s - pad - (s - 2 * pad) * 0.7)
+    p3 = QPointF(s - pad - (s - 2 * pad) * 0.1, s - pad - (s - 2 * pad) * 0.5)
+
+    path = QPainterPath()
+    path.moveTo(p1)
+    path.lineTo(p2)
+    path.lineTo(p3)
+    painter.drawPath(path)
+
+    painter.setBrush(QBrush(qcolor))
+    r = 1.6
+    painter.drawEllipse(p1, r, r)
+    painter.drawEllipse(p2, r, r)
+    painter.drawEllipse(p3, r, r)
+
+    painter.end()
+    return pixmap
+
+
+def create_blur_pixmap(size: int = 16, color: str = "#ffffff") -> QPixmap:
+    """Draw a Gaussian blur ripples / focus target icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    c = s / 2.0
+    painter.drawEllipse(QPointF(c, c), s * 0.38, s * 0.38)
+    painter.drawEllipse(QPointF(c, c), s * 0.18, s * 0.18)
+    # 4 focus tick marks
+    painter.drawLine(QPointF(c, 1.5), QPointF(c, s * 0.22))
+    painter.drawLine(QPointF(c, s - s * 0.22), QPointF(c, s - 1.5))
+    painter.drawLine(QPointF(1.5, c), QPointF(s * 0.22, c))
+    painter.drawLine(QPointF(s - s * 0.22, c), QPointF(s - 1.5, c))
+
+    painter.end()
+    return pixmap
+
+
+def create_noise_pixmap(size: int = 16, color: str = "#ffffff") -> QPixmap:
+    """Draw a stochastic / noise scatter waveform vector icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    p = QPainterPath()
+    p.moveTo(s * 0.12, s * 0.50)
+    p.lineTo(s * 0.26, s * 0.25)
+    p.lineTo(s * 0.38, s * 0.75)
+    p.lineTo(s * 0.50, s * 0.20)
+    p.lineTo(s * 0.62, s * 0.80)
+    p.lineTo(s * 0.74, s * 0.35)
+    p.lineTo(s * 0.88, s * 0.50)
+    painter.drawPath(p)
+
+    # 2 random noise particle dots
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QBrush(qcolor))
+    painter.drawEllipse(QPointF(s * 0.24, s * 0.75), 1.0, 1.0)
+    painter.drawEllipse(QPointF(s * 0.76, s * 0.22), 1.0, 1.0)
+
+    painter.end()
+    return pixmap
+
+
+def create_wand_pixmap(size: int = 16, color: str = "#ffffff") -> QPixmap:
+    """Draw a magic restoration wand / sharp filter icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    # Wand stick
+    painter.drawLine(QPointF(s * 0.20, s * 0.80), QPointF(s * 0.62, s * 0.38))
+
+    # Sparkle tip
+    tip = QPointF(s * 0.72, s * 0.28)
+    painter.drawLine(QPointF(tip.x() - 3.5, tip.y()), QPointF(tip.x() + 3.5, tip.y()))
+    painter.drawLine(QPointF(tip.x(), tip.y() - 3.5), QPointF(tip.x(), tip.y() + 3.5))
+
+    painter.end()
+    return pixmap
+
+
+def create_wave_pixmap(size: int = 16, color: str = "#ffffff") -> QPixmap:
+    """Draw a smooth regularized harmonic curve / Wiener spectrum icon."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    p = QPainterPath()
+    p.moveTo(s * 0.15, s * 0.50)
+    p.cubicTo(s * 0.32, s * 0.18, s * 0.40, s * 0.18, s * 0.50, s * 0.50)
+    p.cubicTo(s * 0.60, s * 0.82, s * 0.68, s * 0.82, s * 0.85, s * 0.50)
+    painter.drawPath(p)
+
+    painter.end()
+    return pixmap
+
+
+def create_reset_pixmap(size: int = 14, color: str = "#64748b") -> QPixmap:
+    """Draw a circular reset / undo arrow."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    c = s / 2.0
+    r = s * 0.35
+    rect = QRectF(c - r, c - r, 2 * r, 2 * r)
+    painter.drawArc(rect, 45 * 16, 270 * 16)
+
+    # Arrowhead
+    p_arrow = QPointF(c + r * math.cos(math.radians(45)), c - r * math.sin(math.radians(45)))
+    painter.drawLine(p_arrow, QPointF(p_arrow.x() + 2.5, p_arrow.y() - 2.5))
+    painter.drawLine(p_arrow, QPointF(p_arrow.x() - 1.0, p_arrow.y() - 3.5))
+
+    painter.end()
+    return pixmap
+
+
+def create_expand_pixmap(size: int = 14, color: str = "#64748b") -> QPixmap:
+    """Draw 4 outward corners for expand/fullscreen."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+
+    qcolor = QColor(color)
+    pen = QPen(qcolor, 1.3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+
+    s = float(size)
+    m = s * 0.18
+    arm = s * 0.24
+
+    # Top-left
+    painter.drawLine(QPointF(m, m + arm), QPointF(m, m))
+    painter.drawLine(QPointF(m, m), QPointF(m + arm, m))
+    # Top-right
+    painter.drawLine(QPointF(s - m - arm, m), QPointF(s - m, m))
+    painter.drawLine(QPointF(s - m, m), QPointF(s - m, m + arm))
+    # Bottom-left
+    painter.drawLine(QPointF(m, s - m - arm), QPointF(m, s - m))
+    painter.drawLine(QPointF(m, s - m), QPointF(m + arm, s - m))
+    # Bottom-right
+    painter.drawLine(QPointF(s - m - arm, s - m), QPointF(s - m, s - m))
+    painter.drawLine(QPointF(s - m, s - m), QPointF(s - m, s - m - arm))
+
+    painter.end()
+    return pixmap

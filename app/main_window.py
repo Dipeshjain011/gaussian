@@ -527,6 +527,245 @@ QLabel#settingsCardTitle {
     font-weight: 750;
 }
 
+QLabel#cardSubTitle {
+    color: #64748b;
+    font-size: 11px;
+    background: transparent;
+}
+
+QLabel#subSectionHeading {
+    color: #0f172a;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QFrame#restorationTheoryStrip {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+}
+
+QLabel#restorationTheoryText {
+    color: #1e40af;
+    font-size: 11px;
+    line-height: 1.4;
+    background: transparent;
+}
+
+/* Upload Drop Area */
+QFrame#imageDropUploadArea {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 8px;
+}
+
+QFrame#imageDropUploadArea:hover {
+    border-color: #3b82f6;
+    background: #eff6ff;
+}
+
+QFrame#imageDropUploadArea[dragActive="true"] {
+    border-color: #2563eb;
+    background: #dbeafe;
+}
+
+QFrame#imageDropUploadArea[loaded="true"] {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+QLabel#dropAreaMainText {
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 650;
+    background: transparent;
+}
+
+QLabel#dropAreaSubText {
+    color: #64748b;
+    font-size: 10.5px;
+    background: transparent;
+}
+
+QLabel#uploadThumb {
+    background: #e2e8f0;
+    border-radius: 6px;
+}
+
+QLabel#uploadFileName {
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QLabel#uploadFileMeta {
+    color: #64748b;
+    font-size: 10.5px;
+    background: transparent;
+}
+
+QPushButton#uploadChangeBtn {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+}
+
+QPushButton#uploadChangeBtn:hover {
+    background: #dbeafe;
+}
+
+QPushButton#uploadRemoveBtn {
+    background: #ffffff;
+    color: #ef4444;
+    border: 1px solid #fecaca;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+}
+
+QPushButton#uploadRemoveBtn:hover {
+    background: #fef2f2;
+}
+
+/* Synchronized Parameters */
+QLabel#paramLabelTitle {
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: transparent;
+}
+
+QLabel#paramUnitBadge {
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: transparent;
+}
+
+QPushButton#nudgeBtn {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0px;
+    margin: 0px;
+    text-align: center;
+}
+
+QPushButton#nudgeBtn:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+QDoubleSpinBox#paramSpinBox, QComboBox#kernelSelector {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    color: #0f172a;
+    font-size: 11.5px;
+    padding: 2px 6px;
+}
+
+QDoubleSpinBox#paramSpinBox:focus, QComboBox#kernelSelector:focus {
+    border-color: #2563eb;
+}
+
+QSlider#paramSlider::groove:horizontal {
+    height: 4px;
+    background: #e2e8f0;
+    border-radius: 2px;
+}
+
+QSlider#paramSlider::sub-page:horizontal {
+    background: #2563eb;
+    border-radius: 2px;
+}
+
+QSlider#paramSlider::handle:horizontal {
+    background: #ffffff;
+    border: 2px solid #2563eb;
+    width: 14px;
+    height: 14px;
+    margin: -5px 0;
+    border-radius: 7px;
+}
+
+QSlider#paramSlider::handle:horizontal:hover {
+    background: #2563eb;
+}
+
+QPushButton#resetParamsBtn {
+    background: #ffffff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+}
+
+QPushButton#resetParamsBtn:hover {
+    background: #eff6ff;
+}
+
+/* Preview Card & Metadata */
+QFrame#previewCard, QFrame#restorationWorkflowCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+QFrame#previewCard QLabel, QFrame#restorationWorkflowCard QLabel {
+    background: transparent;
+}
+
+QPushButton#resetViewsBtn {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+}
+
+QPushButton#resetViewsBtn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+QFrame#imageMetadataCard {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+}
+
+QLabel#metaItemTitle {
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    background: transparent;
+}
+
+QLabel#metaItemValue {
+    color: #0f172a;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: transparent;
+}
+
 QLabel#formFieldLabel {
     color: #475569;
     font-size: 12px;
@@ -726,6 +965,355 @@ QWidget#resultToolbar QPushButton:hover {
     background: #f1f5f9;
     border-color: #94a3b8;
 }
+
+/* ========================================================
+   RESTORATION COMPARISON PAGE STYLING
+   ======================================================== */
+QScrollArea#comparisonScrollArea, QWidget#comparisonContent {
+    background: #f0f4f9;
+}
+
+QPushButton#exportComparisonBtn {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 6px 14px;
+}
+
+QPushButton#exportComparisonBtn:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #2563eb;
+}
+
+/* Comparison Settings Card */
+QFrame#comparisonSettingsCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+QFrame#comparisonSettingsCard QLabel {
+    background: transparent;
+}
+
+/* Test Image Pill */
+QFrame#testImagePill {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+}
+
+QFrame#testImagePill QLabel {
+    background: transparent;
+}
+
+QLabel#pillName {
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QLabel#pillMeta {
+    color: #64748b;
+    font-size: 10px;
+}
+
+QPushButton#pillChangeBtn {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+}
+
+QPushButton#pillChangeBtn:hover {
+    background: #dbeafe;
+}
+
+QLabel#compactFieldLabel {
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QSpinBox#compactInput, QDoubleSpinBox#compactInput, QComboBox#compactInput {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 2px 6px;
+    color: #1e293b;
+    font-size: 11.5px;
+}
+
+QPushButton#runComparisonBtn {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 14px;
+}
+
+QPushButton#runComparisonBtn:hover {
+    background: #1d4ed8;
+}
+
+/* 5-Card Image Comparison Gallery */
+QFrame#comparisonGalleryCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+QFrame#comparisonGalleryCard QLabel {
+    background: transparent;
+}
+
+QLabel#galleryCardTitle {
+    color: #0f172a;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+QPushButton#expandBtn {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    color: #64748b;
+    font-size: 11px;
+    padding: 0;
+}
+
+QPushButton#expandBtn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+/* Bottom Panels (Table & Chart Cards) */
+QFrame#comparisonCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+QFrame#comparisonCard QLabel {
+    background: transparent;
+}
+
+QLabel#sectionCardTitle {
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 750;
+}
+
+/* Table Widget */
+QTableWidget#metricsTable {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    gridline-color: #f1f5f9;
+}
+
+QTableWidget#metricsTable QHeaderView::section {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    border: none;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 6px 8px;
+}
+
+QTableWidget#metricsTable::item {
+    padding: 4px 8px;
+    border-bottom: 1px solid #f8fafc;
+    font-size: 11.5px;
+    color: #1e293b;
+}
+
+/* ========================================================
+   FREQUENCY ANALYSIS PAGE STYLING
+   ======================================================== */
+QScrollArea#frequencyScrollArea, QWidget#frequencyContent {
+    background: #f0f4f9;
+}
+
+QPushButton#theoryActionBtn {
+    background: #ffffff;
+    color: #1e40af;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 6px 14px;
+}
+
+QPushButton#theoryActionBtn:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+QFrame#analysisOptionsCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+QFrame#analysisOptionsCard QLabel {
+    background: transparent;
+}
+
+QFrame#mathModelCard, QFrame#observationsCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+QFrame#mathModelCard QLabel, QFrame#observationsCard QLabel {
+    background: transparent;
+}
+
+QFrame#mathEquationBox {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #2563eb;
+    border-radius: 4px;
+}
+
+QProgressBar#analysisProgressBar {
+    background: #e2e8f0;
+    border-radius: 2px;
+}
+
+QProgressBar#analysisProgressBar::chunk {
+    background: #2563eb;
+    border-radius: 2px;
+}
+
+QFrame#experimentSettingsCard, QFrame#resultsTableCard, QFrame#performanceAnalysisCard {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+QFrame#experimentSettingsCard QLabel, QFrame#resultsTableCard QLabel, QFrame#performanceAnalysisCard QLabel {
+    background: transparent;
+}
+
+QLineEdit#tableSearchInput {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 11.5px;
+    color: #0f172a;
+}
+
+QLineEdit#tableSearchInput:focus {
+    border-color: #2563eb;
+    background: #ffffff;
+}
+
+QPushButton#runExperimentBtn {
+    background-color: #2563eb;
+    color: #ffffff;
+    border: 1px solid #2563eb;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 16px;
+}
+
+QPushButton#runExperimentBtn:hover {
+    background-color: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+QPushButton#runExperimentBtn:disabled {
+    background-color: #94a3b8;
+    border-color: #94a3b8;
+    color: #f1f5f9;
+}
+
+QPushButton#cancelExperimentBtn {
+    background-color: #ffffff;
+    color: #dc2626;
+    border: 1px solid #fca5a5;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+}
+
+QPushButton#cancelExperimentBtn:hover {
+    background-color: #fef2f2;
+    border-color: #ef4444;
+}
+
+QPushButton#cancelExperimentBtn:disabled {
+    color: #cbd5e1;
+    border-color: #e2e8f0;
+    background-color: #ffffff;
+}
+
+QPushButton#saveGraphBtn {
+    background-color: #ffffff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+}
+
+QPushButton#saveGraphBtn:hover {
+    background-color: #eff6ff;
+    border-color: #2563eb;
+}
+
+QPushButton#saveGraphBtn:disabled {
+    color: #94a3b8;
+    border-color: #e2e8f0;
+    background-color: #ffffff;
+}
+
+QProgressBar#experimentsProgressBar {
+    background: #e2e8f0;
+    border-radius: 2px;
+}
+
+QProgressBar#experimentsProgressBar::chunk {
+    background: #2563eb;
+    border-radius: 2px;
+}
+
+QTableWidget#experimentsMetricsTable {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    gridline-color: #f1f5f9;
+    font-size: 11.5px;
+    color: #1e293b;
+    selection-background-color: #e0f2fe;
+    selection-color: #0f172a;
+}
+
+QTableWidget#experimentsMetricsTable::item {
+    padding: 6px 10px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+QTableWidget#experimentsMetricsTable::item:selected {
+    background-color: #e0f2fe;
+}
 """
 
 
@@ -803,6 +1391,24 @@ class MainWindow(QMainWindow):
 
         # Connect Restoration page breadcrumb back to Dashboard
         self.restoration_page.back_to_dashboard.connect(
+            lambda: self.switch_to_page("dashboard")
+        )
+
+        # Connect Restoration Comparison page breadcrumbs
+        self.comparison_page.navigate_dashboard.connect(
+            lambda: self.switch_to_page("dashboard")
+        )
+        self.comparison_page.navigate_restoration.connect(
+            lambda: self.switch_to_page("restoration")
+        )
+
+        # Connect Frequency Analysis page breadcrumbs
+        self.frequency_page.navigate_dashboard.connect(
+            lambda: self.switch_to_page("dashboard")
+        )
+
+        # Connect Experiments & Results page breadcrumbs
+        self.experiments_page.navigate_dashboard.connect(
             lambda: self.switch_to_page("dashboard")
         )
 
@@ -913,7 +1519,7 @@ class MainWindow(QMainWindow):
         nav_items = [
             ("dashboard", "Dashboard", "dashboard"),
             ("restoration", "Image Restoration", "restoration"),
-            ("comparison", "Restoration Comparison", "comparison"),
+            ("comparison", "Comparison", "comparison"),
             ("frequency", "Frequency Analysis", "frequency"),
             ("experiments", "Experiments & Results", "experiments"),
             ("export", "Export Results", "export"),

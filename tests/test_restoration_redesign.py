@@ -109,3 +109,83 @@ def test_ctrl_k_search_shortcut(qapp):
     qapp.processEvents()
     assert window.search_input.hasFocus()
     window.close()
+
+
+def test_parameter_controls_synchronization_and_nudge(qapp):
+    """Test slider-spinbox synchronization, nudge buttons, and reset defaults."""
+    window = MainWindow()
+    page = window.restoration_page
+
+    # 1. Sigma synchronization
+    page.param_sigma.spinbox.setValue(4.50)
+    assert abs(page.param_sigma.slider.value() - 450) < 2
+    page.param_sigma.slider.setValue(220)
+    assert abs(page.param_sigma.spinbox.value() - 2.20) < 1e-3
+
+    # Nudge buttons
+    cur = page.param_sigma.value()
+    page.param_sigma.btn_plus.click()
+    assert abs(page.param_sigma.value() - (cur + 0.1)) < 1e-3
+    page.param_sigma.btn_minus.click()
+    assert abs(page.param_sigma.value() - cur) < 1e-3
+
+    # 2. Noise synchronization
+    page.param_noise.spinbox.setValue(0.050)
+    assert abs(page.param_noise.slider.value() - 50) < 2
+
+    # 3. Threshold synchronization
+    page.param_threshold.spinbox.setValue(0.1200)
+    assert abs(page.param_threshold.slider.value() - 1200) < 2
+
+    # 4. Wiener K synchronization
+    page.param_wiener_k.spinbox.setValue(0.070000)
+    assert abs(page.param_wiener_k.slider.value() - 70000) < 2
+
+    # 5. Reset Parameters to defaults
+    page.kernel.setCurrentText("7")
+    page.btn_reset_params.click()
+    assert page.kernel.currentText() == "15"
+    assert abs(page.param_sigma.value() - 3.0) < 1e-3
+    assert abs(page.param_noise.value() - 0.0) < 1e-3
+    assert abs(page.param_threshold.value() - 0.08) < 1e-3
+    assert abs(page.param_wiener_k.value() - 0.03) < 1e-3
+
+
+def test_workflow_step_indicator_and_metadata_panel(qapp):
+    """Test dynamic workflow step tracking and image metadata extraction."""
+    import numpy as np
+    window = MainWindow()
+    page = window.restoration_page
+
+    # Initial: Step 1 is active, 2-4 pending
+    assert page.meta_labels["meta_filename"].text() == "—"
+
+    # Step 1: Image Loaded
+    synth_img = np.zeros((120, 80, 3), dtype=np.uint8)
+    page.state.data.original = synth_img
+    page.state.data.path = "sample_test_image.png"
+    page.state.data.controlled = True
+    page.refresh()
+
+    assert page.meta_labels["meta_filename"].text() == "sample_test_image.png"
+    assert page.meta_labels["meta_dims"].text() == "80 × 120 px"
+    assert "RGB" in page.meta_labels["meta_channels"].text()
+    assert "uint8" in page.meta_labels["meta_dtype"].text()
+
+    # Step 2: Blurred
+    page.state.data.degraded = synth_img.copy()
+    page.refresh()
+
+    # Step 3: Noise applied
+    page.state.data.noise = 0.02
+    page.refresh()
+
+    # Step 4: Restored
+    page.state.data.inverse = synth_img.copy()
+    page.state.data.inverse_metrics = {"PSNR": 34.20, "SSIM": 0.912}
+    page.refresh()
+    assert "PSNR: 34.20 dB" in page.inverse_card.title_label.text()
+
+    # Reset views
+    page.btn_reset_views.click()
+

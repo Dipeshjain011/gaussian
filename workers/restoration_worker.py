@@ -105,38 +105,109 @@ def restore_task(method, degraded, reference, controlled, kernel, sigma, paramet
     return task
 
 
-def frequency_task(original, degraded, otf, kernel, sigma, response):
+from image_processing.frequency_domain import (
+    apply_frequency_filter,
+    array_to_colormap_rgb,
+    calculate_spectral_metrics,
+    compute_spectrum,
+    generate_filter_transfer_function,
+    log_magnitude_spectrum,
+)
+
+
+def frequency_task(
+    original,
+    degraded=None,
+    otf=None,
+    kernel=15,
+    sigma=3.0,
+    response=None,
+    transform_type="DFT (Fourier)",
+    spectrum_mode="Log Magnitude",
+    filter_type="Gaussian Low Pass",
+    d0=30.0,
+    cmap="magma",
+):
     """Build a worker for frequency analysis without shadowing closure inputs."""
-    # Copy references into the closure under distinct names. Assigning to a name
-    # inside task() that also exists in the enclosing scope makes it local to
-    # task(), which caused UnboundLocalError before np.asarray could run.
     original_input = original
     degraded_input = degraded
 
     def task(context):
         original_array = np.asarray(original_input)
-        degraded_array = np.asarray(degraded_input)
-        if original_array.ndim not in (2, 3) or degraded_array.ndim not in (2, 3):
+        if original_array.ndim not in (2, 3):
             raise ValueError("Frequency analysis expects grayscale or color images.")
-        if degraded_array.size == 0 or degraded_array.shape[0] == 0 or degraded_array.shape[1] == 0:
-            raise ValueError("The degraded image has no pixels to analyze.")
-        if not np.all(np.isfinite(degraded_array)) or not np.all(np.isfinite(original_array)):
-            raise ValueError("The original or degraded image contains invalid numerical values.")
-        if original_array.shape[:2] != degraded_array.shape[:2]:
+        if not np.all(np.isfinite(original_array)):
+            raise ValueError("The input image contains invalid numerical values.")
+
+        context.report(10, "Generating filter transfer function H(u,v)...")
+        shape = original_array.shape[:2]
+        h_filter = generate_filter_transfer_function(shape, filter_type=filter_type, d0=d0)
+
+        # Handle degraded input or synthesize from filter
+        if degraded_input is None:
+            context.report(25, "Synthesizing frequency degradation...")
+            degraded_array = apply_frequency_filter(original_array, h_filter)
+        else:
+            degraded_array = np.asarray(degraded_input)
+
+        if degraded_array.ndim not in (2, 3):
+            raise ValueError("Degraded image must be grayscale or color.")
+        if degraded_array.shape[:2] != original_array.shape[:2]:
             raise ValueError("Original and degraded images must have matching dimensions.")
-        context.report(15, "Calculating original FFT...")
-        original_spectrum = log_magnitude_spectrum(original_array)
-        context.report(45, "Calculating degraded FFT...")
-        # Spectrum is calculated from the exact degraded image returned for preview.
-        degraded_spectrum = log_magnitude_spectrum(degraded_array)
+
+        context.report(40, f"Computing reference {transform_type} spectrum...")
+        orig_spec = compute_spectrum(original_array, transform_type=transform_type, mode=spectrum_mode)
+
+        context.report(60, f"Computing degraded {transform_type} spectrum...")
+        deg_spec = compute_spectrum(degraded_array, transform_type=transform_type, mode=spectrum_mode)
+
+        context.report(75, "Generating restoration filter response...")
+        if response is None:
+            # Derive Wiener restoration response from H(u,v): W = H* / (|H|^2 + K)
+            k_const = 0.02
+            h_sq = h_filter**2
+            resp_filter = np.abs(h_filter / (h_sq + k_const))
+        else:
+            resp_filter = np.asarray(response)
+            if resp_filter.shape != shape:
+                resp_filter = np.abs(h_filter / (h_filter**2 + 0.02))
+
+        context.report(85, "Rendering scientific colormaps...")
+        # Colormap visual representations
+        orig_spec_rgb = array_to_colormap_rgb(orig_spec, cmap_name=cmap)
+        deg_spec_rgb = array_to_colormap_rgb(deg_spec, cmap_name=cmap)
+        h_rgb = array_to_colormap_rgb(h_filter, cmap_name=cmap)
+        resp_rgb = array_to_colormap_rgb(np.log1p(np.abs(resp_filter)), cmap_name=cmap)
+
+        # Quantitative spectral roll-off metrics
+        spectral_metrics = calculate_spectral_metrics(orig_spec, deg_spec, d0=d0)
+
+        # Backward-compatible OTF computation
         if otf is None:
-            otf_value = gaussian_otf(degraded_array.shape[:2], kernel, sigma)
+            otf_value = gaussian_otf(shape, kernel, sigma)
         else:
             otf_value = otf
-        result = {"original": original_array.copy(), "degraded": degraded_array.copy(),
-                  "original_spectrum": original_spectrum, "degraded_spectrum": degraded_spectrum,
-                  "otf": otf_value, "h_display": np.fft.fftshift(np.abs(otf_value)),
-                  "response": None if response is None else np.fft.fftshift(np.log1p(np.abs(response)))}
+
         context.report(100, "Frequency analysis completed")
-        return result
+        return {
+            "original": original_array.copy(),
+            "degraded": degraded_array.copy(),
+            "original_spectrum": orig_spec,
+            "degraded_spectrum": deg_spec,
+            "original_spectrum_rgb": orig_spec_rgb,
+            "degraded_spectrum_rgb": deg_spec_rgb,
+            "h_filter": h_filter,
+            "h_transfer_rgb": h_rgb,
+            "h_display": np.fft.fftshift(np.abs(otf_value)),
+            "otf": otf_value,
+            "response": resp_filter,
+            "response_rgb": resp_rgb,
+            "metrics": spectral_metrics,
+            "transform_type": transform_type,
+            "spectrum_mode": spectrum_mode,
+            "filter_type": filter_type,
+            "d0": float(d0),
+        }
+
     return task
+
