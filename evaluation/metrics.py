@@ -21,6 +21,48 @@ def _intensity_range(reference: np.ndarray, candidate: np.ndarray) -> tuple[floa
     return low, high, high - low
 
 
+def calculate_psnr(reference: np.ndarray, result: np.ndarray, data_range: float = 255.0) -> float:
+    """Calculate mathematically correct PSNR with float('inf') on zero MSE."""
+    reference = np.asarray(reference, dtype=np.float64)
+    result = np.asarray(result, dtype=np.float64)
+
+    if reference.shape != result.shape:
+        raise ValueError("Reference and result shapes differ.")
+
+    if data_range <= 0:
+        raise ValueError("data_range must be positive.")
+
+    if not np.isfinite(reference).all():
+        raise ValueError("Reference contains invalid values.")
+
+    if not np.isfinite(result).all():
+        raise ValueError("Result contains invalid values.")
+
+    mse = float(np.mean((reference - result) ** 2))
+
+    if mse == 0:
+        return float("inf")
+
+    return float(10.0 * np.log10((data_range ** 2) / mse))
+
+
+def format_psnr(value: float | None, is_reference: bool = False) -> str:
+    """Format PSNR values for UI tables: '—' for baseline reference row, otherwise actual dB or N/A."""
+    if is_reference:
+        return "—"
+
+    if value is None or (isinstance(value, (float, np.floating)) and np.isnan(value)):
+        return "N/A"
+
+    if isinstance(value, (float, np.floating)) and np.isposinf(value):
+        return "∞"
+
+    if isinstance(value, (float, np.floating)) and np.isneginf(value):
+        return "N/A"
+
+    return f"{value:.2f}"
+
+
 def image_metrics(reference: np.ndarray, candidate: np.ndarray) -> dict[str, float]:
     """Calculate reference-based metrics on valid, consistently scaled image values.
 
@@ -42,7 +84,7 @@ def image_metrics(reference: np.ndarray, candidate: np.ndarray) -> dict[str, flo
     cand = np.clip(candidate_raw.astype(np.float64), low, high)
     mse = float(np.mean((ref - cand) ** 2))
     mae = float(np.mean(np.abs(ref - cand)))
-    psnr = float("inf") if mse == 0 else 10.0 * math.log10((data_range ** 2) / mse)
+    psnr = calculate_psnr(ref, cand, data_range=data_range)
     kwargs = {"data_range": data_range}
     if ref.ndim == 3:
         kwargs["channel_axis"] = -1

@@ -131,7 +131,7 @@ def test_run_comparison_pipeline_and_metrics(qapp):
     # Row 0: Reference
     assert page.table.item(0, 0).text().strip() == "Original (Reference)"
     assert page.table.item(0, 1).text() == "0.0000"
-    assert page.table.item(0, 2).text() == "∞"
+    assert page.table.item(0, 2).text() == "—"
     assert page.table.item(0, 3).text() == "1.0000"
     assert page.table.item(0, 4).text() == "0.0000"
 

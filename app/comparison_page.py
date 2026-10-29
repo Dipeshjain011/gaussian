@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QMessageBox,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -34,13 +35,14 @@ from PySide6.QtWidgets import (
 )
 
 from evaluation.analysis import comparison_text
-from evaluation.metrics import image_metrics
+from evaluation.metrics import format_psnr, image_metrics
 from image_processing.gaussian_degradation import gaussian_otf
 from image_processing.inverse_filter import inverse_restore
 from image_processing.preprocessing import add_gaussian_noise, gaussian_blur, read_image
 from image_processing.wiener_filter import wiener_restore
 from utils.image_utils import to_qimage
 from utils.thread_utils import TaskController
+from workers.comparison_worker import comparison_task
 from visualization.plots import PlotCanvas
 from .comparison_gallery_card import ComparisonGalleryCard
 from .ui_icons import (
@@ -60,6 +62,11 @@ class ComparisonPage(QWidget):
         super().__init__()
         self.state = state
         self.controller = TaskController(self)
+        self.controller.progress.connect(self._on_progress)
+        self.controller.result.connect(self._on_result)
+        self.controller.error.connect(self._on_error)
+        self.controller.cancelled.connect(self._on_cancelled)
+        self.controller.busy_changed.connect(self._on_busy)
         self.degraded_metrics: dict | None = None
 
         root_layout = QVBoxLayout(self)
@@ -272,23 +279,77 @@ class ComparisonPage(QWidget):
         noise_layout.addWidget(self.noise_input)
         controls_row.addLayout(noise_layout)
 
-        # F. Run Comparison Action Button
+        # F. Run & Cancel Comparison Action Buttons
         run_box = QVBoxLayout()
         run_box.setSpacing(2)
         run_placeholder = QLabel(" ")
         run_placeholder.setObjectName("compactFieldLabel")
+        run_box.addWidget(run_placeholder)
+
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(6)
+
         self.run_btn = QPushButton("  Run Comparison")
         self.run_btn.setObjectName("runComparisonBtn")
         self.run_btn.setCursor(Qt.PointingHandCursor)
         self.run_btn.setIcon(QIcon(create_play_pixmap(11, "#ffffff")))
         self.run_btn.setFixedHeight(28)
         self.run_btn.clicked.connect(self.run_comparison)
-        run_box.addWidget(run_placeholder)
-        run_box.addWidget(self.run_btn)
+        btn_row.addWidget(self.run_btn)
+
+        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn.setObjectName("cancelComparisonBtn")
+        self.cancel_btn.setCursor(Qt.PointingHandCursor)
+        self.cancel_btn.setFixedHeight(28)
+        self.cancel_btn.setStyleSheet("""
+            QPushButton#cancelComparisonBtn {
+                background: #fee2e2;
+                color: #b91c1c;
+                border: 1px solid #fca5a5;
+                border-radius: 6px;
+                padding: 4px 10px;
+                font-weight: 600;
+            }
+            QPushButton#cancelComparisonBtn:hover {
+                background: #fecaca;
+            }
+        """)
+        self.cancel_btn.clicked.connect(self.cancel_comparison)
+        self.cancel_btn.setVisible(False)
+        btn_row.addWidget(self.cancel_btn)
+
+        run_box.addLayout(btn_row)
         controls_row.addLayout(run_box)
 
         controls_row.addStretch()
         settings_outer_layout.addLayout(controls_row)
+
+        # Progress bar & Status text strip
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setObjectName("comparisonProgressBar")
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self.progress_bar.setTextVisible(False)
+        self.progress_bar.setFixedHeight(4)
+        self.progress_bar.setStyleSheet("""
+            QProgressBar#comparisonProgressBar {
+                border: none;
+                background: #e2e8f0;
+                border-radius: 2px;
+            }
+            QProgressBar#comparisonProgressBar::chunk {
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2563eb, stop:1 #4f46e5);
+                border-radius: 2px;
+            }
+        """)
+        self.progress_bar.setVisible(False)
+        settings_outer_layout.addWidget(self.progress_bar)
+
+        self.status_lbl = QLabel("")
+        self.status_lbl.setObjectName("comparisonStatusLabel")
+        self.status_lbl.setStyleSheet("color: #64748b; font-size: 11px; padding-top: 2px;")
+        self.status_lbl.setVisible(False)
+        settings_outer_layout.addWidget(self.status_lbl)
 
         page_layout.addWidget(self.settings_card)
 
@@ -413,8 +474,8 @@ class ComparisonPage(QWidget):
             self.degraded_metrics = None
             self.state.notify(f"Loaded {Path(path).name}")
 
-    def run_comparison(self):
-        """Execute the comparison pipeline: blur, noise, inverse, wiener, and metrics."""
+    def run_comparison(self, sync: bool | None = None):
+        """Execute the comparison pipeline asynchronously via TaskController."""
         d = self.state.data
         if d.original is None:
             QMessageBox.information(
@@ -422,49 +483,93 @@ class ComparisonPage(QWidget):
             )
             return
 
+        if self.controller.busy:
+            return
+
         k_size = int(self.kernel_input.value())
         sigma = float(self.sigma_input.value())
         noise = float(self.noise_input.value())
 
-        # 1. Degradation (Gaussian blur + optional noise)
-        degraded = gaussian_blur(d.original, k_size, sigma)
-        if noise > 0:
-            degraded = add_gaussian_noise(degraded, noise)
-        otf = gaussian_otf(d.original.shape[:2], k_size, sigma)
+        # Determine if we should run synchronously (for unit tests / pytest)
+        is_test = sync if sync is not None else ("PYTEST_CURRENT_TEST" in os.environ)
 
-        # 2. Inverse Filter
-        t0 = time.perf_counter()
-        inv_img, _, _ = inverse_restore(degraded, otf, threshold=0.08)
-        inv_time = time.perf_counter() - t0
+        task_fn = comparison_task(
+            image=d.original,
+            kernel_size=k_size,
+            sigma=sigma,
+            noise_level=noise,
+            controlled=d.controlled,
+            threshold=0.08,
+            wiener_k=0.03,
+        )
 
-        # 3. Wiener Filter
-        t0 = time.perf_counter()
-        wiener_img, _, _ = wiener_restore(degraded, otf, k=0.03)
-        wiener_time = time.perf_counter() - t0
+        if is_test:
+            class DummyContext:
+                def check_cancelled(self): pass
+                def report(self, val, msg): pass
 
-        # 4. Calculate metrics against original reference
-        if d.controlled:
-            self.degraded_metrics = image_metrics(d.original, degraded)
-            inv_metrics = image_metrics(d.original, inv_img)
-            wiener_metrics = image_metrics(d.original, wiener_img)
-        else:
-            self.degraded_metrics = None
-            inv_metrics = None
-            wiener_metrics = None
+            try:
+                result = task_fn(DummyContext())
+                self._on_result(result)
+            except Exception as e:
+                self._on_error(str(e))
+            return
 
-        # Update ProjectState data
-        d.degraded = degraded
-        d.inverse = inv_img
-        d.wiener = wiener_img
-        d.otf = otf
-        d.kernel_size = k_size
-        d.sigma = sigma
-        d.noise = noise
-        d.inverse_time = inv_time
-        d.wiener_time = wiener_time
-        d.inverse_metrics = inv_metrics
-        d.wiener_metrics = wiener_metrics
+        self.progress_bar.setValue(0)
+        self.status_lbl.setText("Starting restoration comparison...")
+        self.controller.start(task_fn)
 
+    def cancel_comparison(self):
+        """Request cooperative cancellation of the running comparison task."""
+        if self.controller.busy:
+            self.status_lbl.setText("Cancelling comparison task...")
+            self.controller.cancel()
+
+    def _on_progress(self, pct: int, msg: str):
+        self.progress_bar.setValue(pct)
+        self.status_lbl.setText(msg)
+
+    def _on_busy(self, busy: bool):
+        self.run_btn.setEnabled(not busy)
+        self.cancel_btn.setVisible(busy)
+        self.cancel_btn.setEnabled(busy)
+        self.progress_bar.setVisible(busy)
+        self.status_lbl.setVisible(busy or bool(self.status_lbl.text()))
+        self.kernel_input.setEnabled(not busy)
+        self.sigma_input.setEnabled(not busy)
+        self.noise_input.setEnabled(not busy)
+        self.degradation_combo.setEnabled(not busy)
+        self.pill_change_btn.setEnabled(not busy)
+        if not busy:
+            self.progress_bar.setValue(0)
+
+    def _on_cancelled(self):
+        self.status_lbl.setText("Comparison cancelled by user.")
+        self.state.notify("Restoration comparison cancelled")
+
+    def _on_error(self, err_msg: str):
+        self.status_lbl.setText("Comparison failed")
+        QMessageBox.critical(self, "Comparison Error", f"An error occurred during comparison: {err_msg}")
+        self.state.notify("Restoration comparison failed")
+
+    def _on_result(self, result: dict):
+        d = self.state.data
+        d.degraded = result["degraded"]
+        d.inverse = result["inverse"]
+        d.wiener = result["wiener"]
+        d.otf = result["otf"]
+        d.inverse_response = result.get("inverse_response")
+        d.wiener_response = result.get("wiener_response")
+        d.kernel_size = result["kernel_size"]
+        d.sigma = result["sigma"]
+        d.noise = result["noise"]
+        d.inverse_time = result["inverse_time"]
+        d.wiener_time = result["wiener_time"]
+        d.inverse_metrics = result["inverse_metrics"]
+        d.wiener_metrics = result["wiener_metrics"]
+        self.degraded_metrics = result["degraded_metrics"]
+
+        self.status_lbl.setText(f"Comparison completed in {result['total_time']:.3f}s")
         self.state.notify("Restoration comparison completed")
 
     def export_comparison(self):
@@ -484,10 +589,11 @@ class ComparisonPage(QWidget):
 
         for method_name, metrics, exec_time in methods_data:
             if metrics is not None:
+                is_ref = (method_name == "Original (Reference)")
                 rows.append({
                     "Method": method_name,
                     "MSE": f"{metrics.get('MSE', 0.0):.6f}",
-                    "PSNR_dB": "inf" if metrics.get("PSNR") == float("inf") else f"{metrics.get('PSNR', 0.0):.2f}",
+                    "PSNR_dB": format_psnr(metrics.get("PSNR"), is_reference=is_ref),
                     "SSIM": f"{metrics.get('SSIM', 0.0):.4f}",
                     "MAE": f"{metrics.get('MAE', 0.0):.4f}",
                     "Processing_Time_s": "—" if exec_time is None else f"{exec_time:.4f}",
@@ -644,7 +750,7 @@ class ComparisonPage(QWidget):
 
                 # Column 2: PSNR
                 psnr_val = metrics.get("PSNR", 0.0)
-                psnr_str = "∞" if psnr_val == float("inf") else f"{psnr_val:.2f}"
+                psnr_str = format_psnr(psnr_val, is_reference=(r_idx == 0))
                 psnr_item = QTableWidgetItem(psnr_str)
                 psnr_item.setTextAlignment(Qt.AlignCenter)
                 if best_indices.get("PSNR") == r_idx:
@@ -709,9 +815,14 @@ class ComparisonPage(QWidget):
             ax = fig.add_subplot(111)
             ax.set_facecolor("#ffffff")
             fig.patch.set_facecolor("#ffffff")
+            msg = (
+                "Ground-truth reference unavailable in real-blurred mode\n(Quantitative metrics are N/A)"
+                if not d.controlled
+                else "Run comparison with ground-truth reference\nto generate performance chart"
+            )
             ax.text(
                 0.5, 0.5,
-                "Run comparison with ground-truth reference\nto generate performance chart",
+                msg,
                 ha="center", va="center", color="#94a3b8", fontsize=10,
                 transform=ax.transAxes
             )

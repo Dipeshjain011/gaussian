@@ -1787,3 +1787,19 @@ class MainWindow(QMainWindow):
         self.state.reset()
         self.dashboard_page.refresh()
         self.statusBar().showMessage("Project state and image cache reset to initial state.", 4000)
+
+    def closeEvent(self, event):
+        """Ensure all running background worker threads are safely cancelled before exit."""
+        pages = [
+            getattr(self, "comparison_page", None),
+            getattr(self, "restoration_page", None),
+            getattr(self, "frequency_page", None),
+            getattr(self, "experiments_page", None),
+        ]
+        for page in pages:
+            if page is not None and hasattr(page, "controller") and page.controller.busy:
+                try:
+                    page.controller.cancel()
+                except Exception:
+                    pass
+        event.accept()
